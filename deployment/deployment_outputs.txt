@@ -1,0 +1,17 @@
+Trade Promotion Deduction Agents - Deployment Outputs
+====================================================
+
+S3 Bucket Name: trade-promotion-deductions-831072692716-us-west-2
+S3 URI for Documents: s3://trade-promotion-deductions-831072692716-us-west-2/deduction_document_packages/anyretailer_inc/
+
+Deployed Documents:
+- 01_Deal_Sheet.md
+- 02_Scan_Back_Data_Report.md
+- 03_Billback_Invoice.md
+- 04_Proof_of_Delivery.md
+- 05_Ad_Copy_Proof.md
+- 06_Purchase_Order.md
+- 07_Deduction_Summary.md
+
+Region: us-west-2
+Account: 831072692716

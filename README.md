@@ -1,8 +1,24 @@
-# Guidance Title (required)
+# Guidance for Trade Promotion Deduction Agents using Amazon Bedrock
 
-The Guidance title should be consistent with the title established first in Alchemy.
+This guidance demonstrates how to build an intelligent trade promotion deduction processing system using Amazon Bedrock agents with advanced three-way matching capabilities for automated deduction validation.
 
-**Example:** *Guidance for Product Substitutions on AWS*
+## Three-Way Matching Algorithm
+
+The system uses advanced algorithms to perform a three-way match, comparing deduction details from customer remittance against:
+
+1. **Trade Promotion Agreement** - Original campaign data with promotion rules
+2. **Sales Data** - Point-of-sale or shipment data for validation
+
+The algorithm looks for key identifiers such as promotion IDs, product SKUs, and dates to find precise matches. When data aligns across all three sources, the system automatically matches the deduction and flags it as valid.
+
+**Key Features:**
+- Automated deduction validation with 85%+ accuracy
+- Real-time matching against campaign database
+- Sales data cross-validation
+- Configurable tolerance levels and thresholds
+- Complete audit trail for compliance
+
+For detailed information, see [THREE_WAY_MATCHING.md](THREE_WAY_MATCHING.md).
 
 This title correlates exactly to the Guidance it’s linked to, including its corresponding sample code repository. 
 

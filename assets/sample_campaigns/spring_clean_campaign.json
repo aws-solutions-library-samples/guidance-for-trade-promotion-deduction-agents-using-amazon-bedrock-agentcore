@@ -1,0 +1,66 @@
+{
+  "campaign": {
+    "document_id": "DS-2024-001",
+    "document_date": "2024-01-15",
+    "campaign_name": "Spring Clean Product Launch",
+    "promotion_type": "Buy 3, Get 1 Free",
+    "promotion_period": {
+      "start_date": "2024-03-01",
+      "end_date": "2024-03-31"
+    },
+    "territory": "All AnyRetailer locations nationwide",
+    "parties": {
+      "retailer": {
+        "name": "AnyRetailer Inc.",
+        "address": "123 Commerce Street, Retail City, RC 12345",
+        "contact": {
+          "name": "Sarah Johnson",
+          "title": "Category Manager",
+          "phone": "(555) 123-4567",
+          "email": "sarah.johnson@anyretailer.com"
+        }
+      },
+      "manufacturer": {
+        "name": "AnyCPG Corporation",
+        "address": "456 Manufacturing Blvd, Production Town, PT 67890",
+        "contact": {
+          "name": "Michael Chen",
+          "title": "Trade Marketing Manager",
+          "phone": "(555) 987-6543",
+          "email": "michael.chen@anycpg.com"
+        }
+      }
+    },
+    "product": {
+      "sku": "AC-CLEAN-500ML",
+      "description": "AnyClean Multi-Surface Cleaner 500ml",
+      "upc": "012345678901"
+    },
+    "financial_terms": {
+      "regular_unit_cost": 2.50,
+      "promotional_unit_cost": 1.875,
+      "discount_percentage": 25,
+      "expected_volume": 10000,
+      "estimated_investment": 1250.00,
+      "payment_terms": "Net 30 days from invoice date",
+      "deduction_method": "Billback to AnyCPG"
+    },
+    "requirements": {
+      "display": {
+        "location": "End cap display in cleaning aisle",
+        "signage": "Promotional signage provided by AnyCPG",
+        "duration": "Minimum 4-week display commitment"
+      },
+      "advertising": [
+        "Feature in weekly circular (Week 1 & 3)",
+        "In-store PA announcements",
+        "Social media promotion (minimum 2 posts)"
+      ],
+      "reporting": [
+        "Weekly scan data reports",
+        "Proof of display photos",
+        "Final performance summary within 7 days of promotion end"
+      ]
+    }
+  }
+}
