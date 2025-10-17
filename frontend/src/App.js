@@ -1,36 +1,296 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { CognitoUserPool, CognitoUser, AuthenticationDetails } from 'amazon-cognito-identity-js';
 import './App.css';
 import { invokeAgent } from './services/agentcore';
+import { getLatestDeduction } from './services/dynamodb';
+
+const userPool = new CognitoUserPool({
+  UserPoolId: 'us-east-1_91mGa0Heo',
+  ClientId: '5kuhhmaa8q16t5g6as4lda0qjk'
+});
 
 function App() {
+  const [user, setUser] = useState(null);
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [s3Uri, setS3Uri] = useState('s3://trade-promotion-deductions-782267171941-us-east-1/deduction_document_packages/anyretailer_inc/');
   const [processing, setProcessing] = useState(false);
-  const [result, setResult] = useState(null);
   const [logs, setLogs] = useState([]);
   const [currentAgent, setCurrentAgent] = useState(null);
   const [streamingText, setStreamingText] = useState('');
+  const [results, setResults] = useState(null);
+  const [matchingResults, setMatchingResults] = useState({
+    status: 'PENDING',
+    confidence: 0,
+    decision: 'PENDING'
+  });
+  const [workflowStages, setWorkflowStages] = useState({
+    data: 'pending',
+    matching: 'pending',
+    categorization: 'pending',
+    complete: 'pending'
+  });
+  const [agentLogs, setAgentLogs] = useState({
+    orchestrator: [],
+    data: [],
+    matching: [],
+    categorization: []
+  });
+  const [expandedAgents, setExpandedAgents] = useState({
+    orchestrator: true,
+    data: true,
+    matching: true,
+    categorization: true
+  });
   const logsEndRef = useRef(null);
+
+  useEffect(() => {
+    const currentUser = userPool.getCurrentUser();
+    if (currentUser) {
+      currentUser.getSession((err, session) => {
+        if (!err && session.isValid()) {
+          setUser(currentUser);
+          // Load latest deduction on page load
+          loadLatestDeduction();
+        }
+      });
+    }
+  }, []);
 
   useEffect(() => {
     logsEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [logs]);
 
+  const signIn = () => {
+    const authDetails = new AuthenticationDetails({ Username: email, Password: password });
+    const cognitoUser = new CognitoUser({ Username: email, Pool: userPool });
+    
+    cognitoUser.authenticateUser(authDetails, {
+      onSuccess: () => setUser(cognitoUser),
+      onFailure: (err) => alert(err.message)
+    });
+  };
+
+  const signOut = () => {
+    user?.signOut();
+    setUser(null);
+  };
+
+  const loadLatestDeduction = async () => {
+    if (!user) return;
+    try {
+      console.log('Loading latest deduction...');
+      const data = await getLatestDeduction(user);
+      console.log('Loaded data:', data);
+      if (data) {
+        setResults({
+          deductionId: data.deduction_id || 'N/A',
+          amount: data.total_deduction_amount || 0,
+          retailer: data.retailer_name || 'N/A',
+          manufacturer: data.manufacturer_name || 'N/A',
+          units: data.units_sold || 0,
+          promotionName: data.promotion_name || 'N/A',
+          promotionType: data.promotion_type || 'N/A',
+          promotionPeriod: data.promotion_period || 'N/A',
+          productSku: data.product_sku || 'N/A',
+          dealSheet: data.deal_sheet_reference || 'N/A',
+          deductionRef: data.deduction_reference || 'N/A',
+          status: data.status || 'stored',
+          documentCount: data.supporting_documents?.length || 0
+        });
+        
+        if (data.matching_results) {
+          const mr = data.matching_results;
+          setMatchingResults({
+            status: mr.overall_match_status || mr.status || 'UNKNOWN',
+            confidence: mr.confidence || 0,
+            decision: mr.final_decision || mr.decision || 'PENDING'
+          });
+        }
+      }
+    } catch (error) {
+      console.error('Error loading latest deduction:', error);
+    }
+  };
+
   const processDeductions = async () => {
     setProcessing(true);
-    setResult(null);
     setLogs([]);
     setStreamingText('');
     setCurrentAgent('orchestrator');
+    setWorkflowStages({ data: 'pending', matching: 'pending', categorization: 'pending', complete: 'pending' });
+    setAgentLogs({ orchestrator: [], data: [], matching: [], categorization: [] });
+    
+    // Show empty results card immediately
+    setResults({
+      deductionId: 'Processing...',
+      amount: 0,
+      retailer: 'Processing...',
+      manufacturer: 'Processing...',
+      units: 0,
+      promotionName: 'Processing...',
+      promotionType: 'Processing...',
+      promotionPeriod: 'Processing...',
+      productSku: 'Processing...',
+      dealSheet: 'Processing...',
+      deductionRef: 'Processing...',
+      status: 'processing',
+      documentCount: 0
+    });
 
     try {
       setLogs([{ message: '🚀 Invoking AgentCore orchestrator...', type: 'orchestrator', timestamp: new Date().toLocaleTimeString() }]);
       
-      await invokeAgent(s3Uri, (chunk) => {
-        setStreamingText(prev => prev + chunk);
-        setLogs(prev => [...prev, { message: chunk, type: 'stream', timestamp: new Date().toLocaleTimeString() }]);
-      });
+      // Poll DynamoDB every 3 seconds
+      const pollInterval = setInterval(async () => {
+        try {
+          const deduction = await getLatestDeduction(user);
+          if (deduction && deduction.status === 'stored') {
+            console.log('Updated from DynamoDB:', deduction);
+            setResults({
+              deductionId: deduction.deduction_id || 'N/A',
+              amount: deduction.total_deduction_amount || 0,
+              retailer: deduction.retailer_name || 'N/A',
+              manufacturer: deduction.manufacturer_name || 'N/A',
+              units: deduction.units_sold || 0,
+              promotionName: deduction.promotion_name || 'N/A',
+              promotionType: deduction.promotion_type || 'N/A',
+              promotionPeriod: deduction.promotion_period || 'N/A',
+              productSku: deduction.product_sku || 'N/A',
+              dealSheet: deduction.deal_sheet_reference || 'N/A',
+              deductionRef: deduction.deduction_reference || 'N/A',
+              status: deduction.status || 'stored',
+              documentCount: deduction.supporting_documents?.length || 0
+            });
+            clearInterval(pollInterval);
+          }
+        } catch (error) {
+          console.error('Error polling DynamoDB:', error);
+        }
+      }, 3000);
+      
+      await invokeAgent(
+        s3Uri, 
+        user, 
+        (chunk) => {
+          console.log('Received response chunk');
+          setStreamingText(chunk);
+          setLogs(prev => [...prev, { message: '✅ Final response received', type: 'success', timestamp: new Date().toLocaleTimeString() }]);
+          
+          // Parse comprehensive results from response
+          setTimeout(() => {
+            try {
+              console.log('Parsing chunk:', chunk.substring(0, 200));
+              
+              const deductionId = chunk.match(/deduction_id['":\s]+["']?([A-Z0-9-]+)["']?/i)?.[1];
+              const amount = chunk.match(/total_deduction_amount['":\s]+([\d.]+)/i)?.[1];
+              const retailer = chunk.match(/retailer_name['":\s]+["']([^"']+)["']/i)?.[1];
+              const manufacturer = chunk.match(/manufacturer_name['":\s]+["']([^"']+)["']/i)?.[1];
+              const units = chunk.match(/units_sold['":\s]+([\d]+)/i)?.[1];
+              const promotionName = chunk.match(/promotion_name['":\s]+["']([^"']+)["']/i)?.[1];
+              const promotionType = chunk.match(/promotion_type['":\s]+["']([^"']+)["']/i)?.[1];
+              const promotionPeriod = chunk.match(/promotion_period['":\s]+["']([^"']+)["']/i)?.[1];
+              const productSku = chunk.match(/product_sku['":\s]+["']([^"']+)["']/i)?.[1];
+              const dealSheet = chunk.match(/deal_sheet_reference['":\s]+["']([^"']+)["']/i)?.[1];
+              const deductionRef = chunk.match(/deduction_reference['":\s]+["']([^"']+)["']/i)?.[1];
+              const status = chunk.match(/status['":\s]+["']([^"']+)["']/i)?.[1];
+              
+              // Count supporting documents
+              const docMatches = chunk.match(/"type":\s*"([^"]+)"/g);
+              const documentCount = docMatches ? docMatches.length : 0;
+              
+              console.log('Parsed values:', { deductionId, amount, retailer, manufacturer, units });
+              
+              if (deductionId || amount) {
+                const resultsData = {
+                  deductionId: deductionId || 'N/A',
+                  amount: amount ? parseFloat(amount) : 0,
+                  retailer: retailer || 'N/A',
+                  manufacturer: manufacturer || 'N/A',
+                  units: units ? parseInt(units) : 0,
+                  promotionName: promotionName || 'N/A',
+                  promotionType: promotionType || 'N/A',
+                  promotionPeriod: promotionPeriod || 'N/A',
+                  productSku: productSku || 'N/A',
+                  dealSheet: dealSheet || 'N/A',
+                  deductionRef: deductionRef || 'N/A',
+                  status: status || 'processed',
+                  documentCount: documentCount
+                };
+                console.log('Setting results:', resultsData);
+                setResults(resultsData);
+                
+                // Extract matching results from DynamoDB data
+                if (data.matching_results) {
+                  const mr = data.matching_results;
+                  setMatchingResults({
+                    status: mr.overall_match_status || mr.status || 'UNKNOWN',
+                    confidence: mr.confidence || 0,
+                    decision: mr.final_decision || mr.decision || 'PENDING'
+                  });
+                }
+              } else {
+                console.log('No deductionId or amount found, not setting results');
+              }
+            } catch (e) {
+              console.error('Error parsing results:', e);
+            }
+          }, 100);
+        },
+        (logMessage, timestamp) => {
+          // Skip JSON logs
+          if (logMessage.startsWith('{') || logMessage.startsWith('2025-')) return;
+          if (!logMessage || logMessage.length < 10) return;
+          
+          let agentType = null;
+          let displayMessage = logMessage;
+          
+          // Detect agent by prefix
+          if (logMessage.includes('[DATA_AGENT]')) {
+            agentType = 'data';
+            setCurrentAgent('data');
+            setWorkflowStages(prev => ({ ...prev, data: 'in-progress' }));
+            displayMessage = logMessage.replace('[DATA_AGENT]', '').trim();
+          } else if (logMessage.includes('[MATCHING_AGENT]')) {
+            agentType = 'matching';
+            setCurrentAgent('matching');
+            setWorkflowStages(prev => ({ ...prev, data: 'completed', matching: 'in-progress' }));
+            displayMessage = logMessage.replace('[MATCHING_AGENT]', '').trim();
+          } else if (logMessage.includes('[CATEGORIZATION_AGENT]')) {
+            agentType = 'categorization';
+            setCurrentAgent('categorization');
+            setWorkflowStages(prev => ({ ...prev, matching: 'completed', categorization: 'in-progress' }));
+            displayMessage = logMessage.replace('[CATEGORIZATION_AGENT]', '').trim();
+          } else if (logMessage.includes('[ORCHESTRATOR]')) {
+            agentType = 'orchestrator';
+            displayMessage = logMessage.replace('[ORCHESTRATOR]', '').trim();
+          } else if (logMessage.startsWith('🚀') || logMessage.startsWith('✅') || logMessage.startsWith('❌')) {
+            agentType = 'orchestrator';
+          }
+          
+          // Skip if no agent type detected
+          if (!agentType) return;
+          
+          const logEntry = { 
+            message: displayMessage, 
+            type: agentType, 
+            timestamp: new Date(timestamp).toLocaleTimeString() 
+          };
+          
+          setLogs(prev => [...prev, logEntry]);
+          setAgentLogs(prev => ({
+            ...prev,
+            [agentType]: [...prev[agentType], logEntry]
+          }));
+        }
+      );
 
       setLogs(prev => [...prev, { message: '✅ Processing complete', type: 'success', timestamp: new Date().toLocaleTimeString() }]);
+      setWorkflowStages({ data: 'completed', matching: 'completed', categorization: 'completed', complete: 'completed' });
+      
+      // Reload from DynamoDB to get matching results
+      await loadLatestDeduction();
+      
     } catch (error) {
       setLogs(prev => [...prev, { message: `❌ Error: ${error.message}`, type: 'error', timestamp: new Date().toLocaleTimeString() }]);
     } finally {
@@ -39,11 +299,44 @@ function App() {
     }
   };
 
+  if (!user) {
+    return (
+      <div className="App">
+        <header className="App-header">
+          <h1>Trade Promotion Deduction Agent</h1>
+          <p>Powered by Amazon Bedrock AgentCore</p>
+        </header>
+        <div className="container" style={{maxWidth: '400px', margin: '50px auto'}}>
+          <h2>Sign In</h2>
+          <input 
+            type="email" 
+            placeholder="Email" 
+            value={email} 
+            onChange={(e) => setEmail(e.target.value)} 
+            style={{width: '100%', padding: '10px', marginBottom: '10px', boxSizing: 'border-box'}} 
+          />
+          <input 
+            type="password" 
+            placeholder="Password" 
+            value={password} 
+            onChange={(e) => setPassword(e.target.value)} 
+            style={{width: '100%', padding: '10px', marginBottom: '10px', boxSizing: 'border-box'}} 
+          />
+          <button onClick={signIn} style={{width: '100%', padding: '10px'}}>Sign In</button>
+          <p style={{marginTop: '20px', fontSize: '12px', color: '#666'}}>
+            Test credentials: test@example.com / TestPass123!
+          </p>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="App">
       <header className="App-header">
         <h1>Trade Promotion Deduction Agent</h1>
         <p>Powered by Amazon Bedrock AgentCore</p>
+        <button onClick={signOut} style={{position: 'absolute', right: '20px', top: '20px'}}>Sign Out</button>
       </header>
 
       <div className="container">
@@ -82,18 +375,212 @@ function App() {
           </div>
         </div>
 
-        <div className="logs-section">
-          <h3>Processing Logs</h3>
-          <div className="logs">
-            {logs.map((log, idx) => (
-              <div key={idx} className={`log-entry ${log.type}`}>
-                <span className="timestamp">{log.timestamp}</span>
-                <span className="message">{log.message}</span>
-              </div>
-            ))}
-            <div ref={logsEndRef} />
+        <div className="progress-timeline">
+          <div className={`timeline-stage ${workflowStages.data}`}>
+            <div className="stage-icon">
+              {workflowStages.data === 'completed' ? '✓' : workflowStages.data === 'in-progress' ? '⏳' : '⏸'}
+            </div>
+            <div className="stage-label">Data Extraction</div>
+          </div>
+          <div className="timeline-arrow">→</div>
+          <div className={`timeline-stage ${workflowStages.matching}`}>
+            <div className="stage-icon">
+              {workflowStages.matching === 'completed' ? '✓' : workflowStages.matching === 'in-progress' ? '⏳' : '⏸'}
+            </div>
+            <div className="stage-label">Matching Analysis</div>
+          </div>
+          <div className="timeline-arrow">→</div>
+          <div className={`timeline-stage ${workflowStages.categorization}`}>
+            <div className="stage-icon">
+              {workflowStages.categorization === 'completed' ? '✓' : workflowStages.categorization === 'in-progress' ? '⏳' : '⏸'}
+            </div>
+            <div className="stage-label">Categorization</div>
+          </div>
+          <div className="timeline-arrow">→</div>
+          <div className={`timeline-stage ${workflowStages.complete}`}>
+            <div className="stage-icon">
+              {workflowStages.complete === 'completed' ? '✓' : workflowStages.complete === 'in-progress' ? '⏳' : '⏸'}
+            </div>
+            <div className="stage-label">Complete</div>
           </div>
         </div>
+
+        <div className="logs-section">
+          <h3>Processing Logs</h3>
+          
+          {['orchestrator', 'data', 'matching', 'categorization'].map(agent => {
+            const logs = agentLogs[agent];
+            if (logs.length === 0) return null;
+            
+            const agentConfig = {
+              orchestrator: { icon: '🤖', label: 'Orchestrator', color: 'blue' },
+              data: { icon: '📊', label: 'Data Agent', color: 'green' },
+              matching: { icon: '🔍', label: 'Matching Agent', color: 'purple' },
+              categorization: { icon: '🏷️', label: 'Categorization Agent', color: 'orange' }
+            }[agent];
+            
+            const summary = agent === 'data' && results?.documentCount 
+              ? `Extracted ${results.documentCount} documents ✓`
+              : agent === 'matching' && matchingResults?.confidence
+              ? `${matchingResults.confidence}% confidence, ${matchingResults.status.replace(/_/g, ' ')} ${matchingResults.decision === 'REJECTED' ? '⚠️' : '✓'}`
+              : agent === 'categorization' && results?.promotionType
+              ? results.promotionType
+              : `${logs.length} logs`;
+            
+            return (
+              <div key={agent} className={`agent-log-section ${agentConfig.color}`}>
+                <div 
+                  className="agent-log-header"
+                  onClick={() => setExpandedAgents(prev => ({ ...prev, [agent]: !prev[agent] }))}
+                >
+                  <span className="expand-icon">{expandedAgents[agent] ? '▼' : '▶'}</span>
+                  <span className="agent-icon">{agentConfig.icon}</span>
+                  <span className="agent-label">{agentConfig.label}</span>
+                  <span className="agent-count">({logs.length} logs)</span>
+                  <span className="agent-summary">- {summary}</span>
+                </div>
+                {expandedAgents[agent] && (
+                  <div className="agent-logs">
+                    {logs.map((log, idx) => (
+                      <div key={idx} className="log-entry">
+                        <span className="timestamp">{log.timestamp}</span>
+                        <span className="message">{log.message}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+          <div ref={logsEndRef} />
+        </div>
+
+        {results && (
+          <div className="results-section">
+            <h3>📊 Processing Results</h3>
+            
+            <div className="results-summary">
+              <div className="summary-card primary">
+                <div className="summary-icon">💰</div>
+                <div className="summary-content">
+                  <div className="summary-label">Total Deduction Amount</div>
+                  <div className="summary-value">${results.amount?.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) || '0.00'}</div>
+                </div>
+              </div>
+              
+              <div className="summary-card">
+                <div className="summary-icon">📦</div>
+                <div className="summary-content">
+                  <div className="summary-label">Units Sold</div>
+                  <div className="summary-value">{results.units?.toLocaleString() || '0'}</div>
+                </div>
+              </div>
+              
+              <div className="summary-card">
+                <div className="summary-icon">📄</div>
+                <div className="summary-content">
+                  <div className="summary-label">Documents Processed</div>
+                  <div className="summary-value">{results.documentCount || '0'}</div>
+                </div>
+              </div>
+              
+              <div className="summary-card">
+                <div className="summary-icon">✅</div>
+                <div className="summary-content">
+                  <div className="summary-label">Status</div>
+                  <div className="summary-value status-badge">{results.status || 'processed'}</div>
+                </div>
+              </div>
+            </div>
+            
+            <div className="results-details">
+              <div className="details-section">
+                <h4>Deduction Information</h4>
+                <div className="details-grid">
+                  <div className="detail-item">
+                    <span className="detail-label">Deduction ID</span>
+                    <span className="detail-value">{results.deductionId}</span>
+                  </div>
+                  <div className="detail-item">
+                    <span className="detail-label">Deduction Reference</span>
+                    <span className="detail-value">{results.deductionRef}</span>
+                  </div>
+                  <div className="detail-item">
+                    <span className="detail-label">Deal Sheet Reference</span>
+                    <span className="detail-value">{results.dealSheet}</span>
+                  </div>
+                </div>
+              </div>
+              
+              <div className="details-section">
+                <h4>Business Partners</h4>
+                <div className="details-grid">
+                  <div className="detail-item">
+                    <span className="detail-label">Retailer</span>
+                    <span className="detail-value">{results.retailer}</span>
+                  </div>
+                  <div className="detail-item">
+                    <span className="detail-label">Manufacturer</span>
+                    <span className="detail-value">{results.manufacturer}</span>
+                  </div>
+                </div>
+              </div>
+              
+              <div className="details-section">
+                <h4>Promotion Details</h4>
+                <div className="details-grid">
+                  <div className="detail-item">
+                    <span className="detail-label">Promotion Name</span>
+                    <span className="detail-value">{results.promotionName}</span>
+                  </div>
+                  <div className="detail-item">
+                    <span className="detail-label">Promotion Type</span>
+                    <span className="detail-value">{results.promotionType}</span>
+                  </div>
+                  <div className="detail-item">
+                    <span className="detail-label">Promotion Period</span>
+                    <span className="detail-value">{results.promotionPeriod}</span>
+                  </div>
+                  <div className="detail-item">
+                    <span className="detail-label">Product SKU</span>
+                    <span className="detail-value">{results.productSku}</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {matchingResults && (
+          <div className="results-section">
+            <h3>🔍 Matching Analysis</h3>
+            <div className="results-summary">
+              <div className={`summary-card ${matchingResults.decision === 'REJECTED' ? 'warning' : 'primary'}`}>
+                <div className="summary-icon">{matchingResults.decision === 'REJECTED' ? '⚠️' : '✅'}</div>
+                <div className="summary-content">
+                  <div className="summary-label">Match Decision</div>
+                  <div className="summary-value">{matchingResults.decision}</div>
+                </div>
+              </div>
+              
+              <div className="summary-card">
+                <div className="summary-icon">📊</div>
+                <div className="summary-content">
+                  <div className="summary-label">Match Status</div>
+                  <div className="summary-value">{matchingResults.status.replace(/_/g, ' ')}</div>
+                </div>
+              </div>
+              
+              <div className="summary-card">
+                <div className="summary-icon">🎯</div>
+                <div className="summary-content">
+                  <div className="summary-label">Confidence Score</div>
+                  <div className="summary-value">{matchingResults.confidence}%</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
 
         {streamingText && (
           <div className="result-section">

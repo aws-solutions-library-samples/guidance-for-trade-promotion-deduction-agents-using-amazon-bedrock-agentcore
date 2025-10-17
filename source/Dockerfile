@@ -7,7 +7,9 @@ ENV UV_SYSTEM_PYTHON=1 \
     PYTHONUNBUFFERED=1 \
     DOCKER_CONTAINER=1 \
     AWS_REGION=us-east-1 \
-    AWS_DEFAULT_REGION=us-east-1
+    AWS_DEFAULT_REGION=us-east-1 \
+    BEDROCK_AGENTCORE_MEMORY_ID=orchestrator_agentcore_mem-mj3RyyHngw \
+    BEDROCK_AGENTCORE_MEMORY_NAME=orchestrator_agentcore_mem
 
 
 
@@ -42,4 +44,4 @@ COPY . .
 
 # Use the full module path
 
-CMD ["opentelemetry-instrument", "python", "-m", "categorization_agent_agentcore"]
+CMD ["opentelemetry-instrument", "python", "-m", "orchestrator_agentcore"]

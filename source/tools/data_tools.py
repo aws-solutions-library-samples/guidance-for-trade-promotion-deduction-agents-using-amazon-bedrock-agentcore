@@ -401,6 +401,52 @@ def dynamodb_storage(data: str) -> str:
     except Exception as e:
         return json.dumps({"error": f"Storage failed: {str(e)}"}, indent=2)
 
+@tool
+@tool
+def update_deduction_matching(deduction_id: str, matching_results: str) -> str:
+    """
+    Update deduction record with matching analysis results.
+    
+    Args:
+        deduction_id: Deduction ID to update
+        matching_results: JSON string of matching results
+        
+    Returns:
+        Update confirmation
+    """
+    def convert_floats_to_decimal(obj):
+        if isinstance(obj, float):
+            return Decimal(str(obj))
+        elif isinstance(obj, dict):
+            return {k: convert_floats_to_decimal(v) for k, v in obj.items()}
+        elif isinstance(obj, list):
+            return [convert_floats_to_decimal(v) for v in obj]
+        return obj
+    
+    try:
+        dynamodb = boto3.resource('dynamodb')
+        table = dynamodb.Table('trade-promotion-deductions')
+        
+        parsed_results = json.loads(matching_results)
+        converted_results = convert_floats_to_decimal(parsed_results)
+        
+        table.update_item(
+            Key={'deduction_id': deduction_id},
+            UpdateExpression='SET matching_results = :results, matching_timestamp = :ts',
+            ExpressionAttributeValues={
+                ':results': converted_results,
+                ':ts': datetime.now().isoformat()
+            }
+        )
+        
+        return json.dumps({
+            "status": "updated",
+            "deduction_id": deduction_id,
+            "timestamp": datetime.now().isoformat()
+        }, indent=2)
+    except Exception as e:
+        return json.dumps({"error": str(e)}, indent=2)
+
 def _extract_document_data(content: str, doc_type: str) -> Dict:
     """Extract structured data from document content based on type."""
     extracted_data = {}

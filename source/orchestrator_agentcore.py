@@ -32,7 +32,7 @@ ORCHESTRATOR_PROMPT = load_prompt(os.path.join(agent_dir, 'orchestrator_prompt.t
 CONFIG = load_config(os.path.join(agent_dir, 'config.json'))
 
 @app.entrypoint
-def orchestrator_agent_handler(s3_document_package_uri: str) -> str:
+def orchestrator_agent_handler(payload, context):
     """
     AgentCore entrypoint for trade promotion deduction processing workflow.
     
@@ -43,6 +43,9 @@ def orchestrator_agent_handler(s3_document_package_uri: str) -> str:
         Processing status and results from all agents
     """
     try:
+        # Extract S3 URI from payload
+        s3_document_package_uri = payload.get('s3_document_package_uri') or payload.get('s3_uri')
+        
         # Create a model instance using the configuration
         model_config = CONFIG["model"]
         model = BedrockModel(

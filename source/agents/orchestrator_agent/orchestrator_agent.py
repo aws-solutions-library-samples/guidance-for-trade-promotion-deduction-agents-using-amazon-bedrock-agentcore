@@ -1,10 +1,15 @@
 import os
+import sys
 import json
 from strands import Agent, tool
 from strands.models import BedrockModel
 from ..data_agent import data_agent
 from ..matching_agent import matching_agent
 from ..categorization_agent import categorization_agent
+
+# Add tools directory to path
+sys.path.append(os.path.join(os.path.dirname(__file__), '..', '..'))
+from tools.data_tools import update_deduction_matching
 
 def load_prompt(file_path):
     """Load prompt from a text file."""
@@ -50,7 +55,7 @@ def orchestrator_agent(s3_document_package_uri: str) -> str:
         orchestrator = Agent(
             system_prompt=ORCHESTRATOR_PROMPT,
             model=model,
-            tools=[data_agent, matching_agent, categorization_agent]
+            tools=[data_agent, matching_agent, categorization_agent, update_deduction_matching]
         )
         
         # Process the document package through the workflow

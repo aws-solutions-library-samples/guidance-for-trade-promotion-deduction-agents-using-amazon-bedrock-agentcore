@@ -1,12 +1,14 @@
 import os
 import sys
 import json
+import boto3
 from strands import Agent, tool
 from strands.models import BedrockModel
 
 # Add the source directory to the path to import tools
 sys.path.append(os.path.join(os.path.dirname(__file__), '..', '..'))
 from tools.matching_tools import auto_match_deductions, three_way_matcher, amount_verifier, matching_storage
+from tools.data_tools import update_deduction_matching
 
 def load_prompt(file_path):
     """Load prompt from a text file."""
@@ -26,18 +28,28 @@ MATCHING_AGENT_PROMPT = load_prompt(os.path.join(current_dir, 'matching_prompt.t
 CONFIG = load_config(os.path.join(current_dir, 'config.json'))
 
 @tool
-def matching_agent(processed_data: str, sales_data: str = None) -> str:
+def matching_agent(deduction_id: str) -> str:
     """
     Performs three-way matching validation on processed trade promotion data.
     
     Args:
-        processed_data: JSON string of processed trade promotion deduction data
-        sales_data: Sales/POS data for validation, typically from the Scan Back Data Report
+        deduction_id: The deduction ID to fetch from DynamoDB and perform matching on
         
     Returns:
         Three-way matching results with auto-match decision
     """
     try:
+        # Fetch deduction data from DynamoDB
+        dynamodb = boto3.resource('dynamodb', region_name='us-east-1')
+        table = dynamodb.Table('trade-promotion-deductions')
+        
+        response = table.get_item(Key={'deduction_id': deduction_id})
+        if 'Item' not in response:
+            return f"Error: Deduction {deduction_id} not found in database"
+        
+        deduction_data = response['Item']
+        processed_data = json.dumps(deduction_data, default=str)
+        
         # Create a model instance using the configuration
         model_config = CONFIG["model"]
         model = BedrockModel(
@@ -51,12 +63,11 @@ def matching_agent(processed_data: str, sales_data: str = None) -> str:
         matcher = Agent(
             system_prompt=MATCHING_AGENT_PROMPT,
             model=model,
-            tools=[auto_match_deductions, three_way_matcher, amount_verifier, matching_storage]
+            tools=[auto_match_deductions, three_way_matcher, amount_verifier, matching_storage, update_deduction_matching]
         )
         
         # Perform three-way matching operations
-        sales_info = f" with sales data: {sales_data}" if sales_data else ""
-        query = f"Perform three-way matching validation on: {processed_data}{sales_info}. Use auto_match_deductions for comprehensive analysis."
+        query = f"Perform three-way matching validation on: {processed_data}. Use auto_match_deductions for comprehensive analysis."
         response = matcher(query)
         return str(response.message)
     except Exception as e:
