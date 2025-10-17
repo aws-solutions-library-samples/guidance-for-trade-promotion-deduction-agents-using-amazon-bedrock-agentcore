@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import './App.css';
 
 function App() {
-  const [s3Uri, setS3Uri] = useState('s3://trade-promotion-bucket/documents/package-001/');
+  const [s3Uri, setS3Uri] = useState('s3://trade-promotion-deductions-782267171941-us-east-1/deduction_document_packages/anyretailer_inc/');
   const [processing, setProcessing] = useState(false);
   const [result, setResult] = useState(null);
   const [logs, setLogs] = useState([]);
@@ -43,13 +43,6 @@ function App() {
     addLog('✓ Found: Remittance Advice, Deal Sheet, Scan Back Report', 'data');
     await sleep(600);
 
-    // Categorization Agent
-    setCurrentAgent('categorization');
-    addLog('🏷️ Categorization Agent: Analyzing deduction type...', 'categorization');
-    await sleep(1000);
-    addLog('✓ Classified as: Off-Invoice Promotion', 'categorization');
-    await sleep(600);
-
     // Matching Agent
     setCurrentAgent('matching');
     addLog('🔍 Matching Agent: Performing three-way match...', 'matching');
@@ -60,6 +53,15 @@ function App() {
     await sleep(800);
     addLog('  → Running amount verification', 'matching');
     await sleep(1000);
+    addLog('✓ Three-way match completed successfully!', 'matching');
+    await sleep(600);
+
+    // Categorization Agent
+    setCurrentAgent('categorization');
+    addLog('🏷️ Categorization Agent: Analyzing deduction type...', 'categorization');
+    await sleep(1000);
+    addLog('✓ Classified as: Off-Invoice Promotion', 'categorization');
+    await sleep(600);
 
     const mockResult = {
       deduction_id: 'DED-2024-' + Math.floor(Math.random() * 10000),
@@ -78,7 +80,7 @@ function App() {
     };
 
     setCurrentAgent('complete');
-    addLog('✅ Three-way match completed successfully!', 'complete');
+    addLog('✅ Categorization completed successfully!', 'complete');
     await sleep(500);
     
     setResult(mockResult);
@@ -106,15 +108,15 @@ function App() {
               <div className="agent-icon">📄</div>
               <div className="agent-label">Data Extraction</div>
             </div>
-            <div className={`flow-arrow ${currentAgent === 'data' || currentAgent === 'categorization' || currentAgent === 'matching' || currentAgent === 'complete' ? 'active' : ''}`}>→</div>
-            <div className={`agent-node ${currentAgent === 'categorization' ? 'active' : currentAgent === 'matching' || currentAgent === 'complete' ? 'complete' : ''}`}>
-              <div className="agent-icon">🏷️</div>
-              <div className="agent-label">Categorization</div>
-            </div>
-            <div className={`flow-arrow ${currentAgent === 'categorization' || currentAgent === 'matching' || currentAgent === 'complete' ? 'active' : ''}`}>→</div>
-            <div className={`agent-node ${currentAgent === 'matching' ? 'active' : currentAgent === 'complete' ? 'complete' : ''}`}>
+            <div className={`flow-arrow ${currentAgent === 'data' || currentAgent === 'matching' || currentAgent === 'categorization' || currentAgent === 'complete' ? 'active' : ''}`}>→</div>
+            <div className={`agent-node ${currentAgent === 'matching' ? 'active' : currentAgent === 'categorization' || currentAgent === 'complete' ? 'complete' : ''}`}>
               <div className="agent-icon">🔍</div>
               <div className="agent-label">Three-Way Matching</div>
+            </div>
+            <div className={`flow-arrow ${currentAgent === 'matching' || currentAgent === 'categorization' || currentAgent === 'complete' ? 'active' : ''}`}>→</div>
+            <div className={`agent-node ${currentAgent === 'categorization' ? 'active' : currentAgent === 'complete' ? 'complete' : ''}`}>
+              <div className="agent-icon">🏷️</div>
+              <div className="agent-label">Categorization</div>
             </div>
           </div>
         </div>

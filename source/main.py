@@ -5,7 +5,7 @@ Main entry point for the multi-agent workflow
 """
 
 import sys
-from agents.orchestrator_agent import orchestrator_agent
+from agents.orchestrator_agent.orchestrator_agent import orchestrator_agent
 
 def main():
     """Main application entry point"""

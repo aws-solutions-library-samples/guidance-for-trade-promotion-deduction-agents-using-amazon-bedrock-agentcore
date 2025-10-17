@@ -1,0 +1,146 @@
+default_agent: categorization_agent_agentcore
+agents:
+  orchestrator_agentcore:
+    name: orchestrator_agentcore
+    entrypoint: orchestrator_agentcore.py
+    platform: linux/arm64
+    container_runtime: none
+    aws:
+      execution_role: arn:aws:iam::782267171941:role/AmazonBedrockAgentCoreSDKRuntime-us-east-1-0ef33297d1
+      execution_role_auto_create: false
+      account: '782267171941'
+      region: us-east-1
+      ecr_repository: 782267171941.dkr.ecr.us-east-1.amazonaws.com/bedrock-agentcore-orchestrator_agentcore
+      ecr_auto_create: false
+      network_configuration:
+        network_mode: PUBLIC
+      protocol_configuration:
+        server_protocol: HTTP
+      observability:
+        enabled: true
+    bedrock_agentcore:
+      agent_id: orchestrator_agentcore-Cxk3Kn5sS3
+      agent_arn: arn:aws:bedrock-agentcore:us-east-1:782267171941:runtime/orchestrator_agentcore-Cxk3Kn5sS3
+      agent_session_id: 782176cd-3c8e-4a09-a29c-4ba833d386db
+    codebuild:
+      project_name: bedrock-agentcore-orchestrator_agentcore-builder
+      execution_role: arn:aws:iam::782267171941:role/AmazonBedrockAgentCoreSDKCodeBuild-us-east-1-0ef33297d1
+      source_bucket: bedrock-agentcore-codebuild-sources-782267171941-us-east-1
+    memory:
+      mode: STM_ONLY
+      memory_id: orchestrator_agentcore_mem-mj3RyyHngw
+      memory_arn: arn:aws:bedrock-agentcore:us-east-1:782267171941:memory/orchestrator_agentcore_mem-mj3RyyHngw
+      memory_name: orchestrator_agentcore_mem
+      event_expiry_days: 30
+      first_invoke_memory_check_done: false
+    authorizer_configuration: null
+    request_header_configuration: null
+    oauth_configuration: null
+  data_agent_agentcore:
+    name: data_agent_agentcore
+    entrypoint: data_agent_agentcore.py
+    platform: linux/arm64
+    container_runtime: none
+    aws:
+      execution_role: arn:aws:iam::782267171941:role/AmazonBedrockAgentCoreSDKRuntime-us-east-1-40a144ae86
+      execution_role_auto_create: false
+      account: '782267171941'
+      region: us-east-1
+      ecr_repository: 782267171941.dkr.ecr.us-east-1.amazonaws.com/bedrock-agentcore-data_agent_agentcore
+      ecr_auto_create: false
+      network_configuration:
+        network_mode: PUBLIC
+      protocol_configuration:
+        server_protocol: HTTP
+      observability:
+        enabled: true
+    bedrock_agentcore:
+      agent_id: data_agent_agentcore-bB8xO4DNeY
+      agent_arn: arn:aws:bedrock-agentcore:us-east-1:782267171941:runtime/data_agent_agentcore-bB8xO4DNeY
+      agent_session_id: null
+    codebuild:
+      project_name: bedrock-agentcore-data_agent_agentcore-builder
+      execution_role: arn:aws:iam::782267171941:role/AmazonBedrockAgentCoreSDKCodeBuild-us-east-1-40a144ae86
+      source_bucket: bedrock-agentcore-codebuild-sources-782267171941-us-east-1
+    memory:
+      mode: STM_ONLY
+      memory_id: data_agent_agentcore_mem-loC4PlCXm6
+      memory_arn: arn:aws:bedrock-agentcore:us-east-1:782267171941:memory/data_agent_agentcore_mem-loC4PlCXm6
+      memory_name: data_agent_agentcore_mem
+      event_expiry_days: 30
+      first_invoke_memory_check_done: false
+    authorizer_configuration: null
+    request_header_configuration: null
+    oauth_configuration: null
+  matching_agent_agentcore:
+    name: matching_agent_agentcore
+    entrypoint: matching_agent_agentcore.py
+    platform: linux/arm64
+    container_runtime: none
+    aws:
+      execution_role: arn:aws:iam::782267171941:role/AmazonBedrockAgentCoreSDKRuntime-us-east-1-79c7357013
+      execution_role_auto_create: false
+      account: '782267171941'
+      region: us-east-1
+      ecr_repository: 782267171941.dkr.ecr.us-east-1.amazonaws.com/bedrock-agentcore-matching_agent_agentcore
+      ecr_auto_create: false
+      network_configuration:
+        network_mode: PUBLIC
+      protocol_configuration:
+        server_protocol: HTTP
+      observability:
+        enabled: true
+    bedrock_agentcore:
+      agent_id: matching_agent_agentcore-8g59FG2ihg
+      agent_arn: arn:aws:bedrock-agentcore:us-east-1:782267171941:runtime/matching_agent_agentcore-8g59FG2ihg
+      agent_session_id: null
+    codebuild:
+      project_name: bedrock-agentcore-matching_agent_agentcore-builder
+      execution_role: arn:aws:iam::782267171941:role/AmazonBedrockAgentCoreSDKCodeBuild-us-east-1-79c7357013
+      source_bucket: bedrock-agentcore-codebuild-sources-782267171941-us-east-1
+    memory:
+      mode: STM_ONLY
+      memory_id: matching_agent_agentcore_mem-n3GOU0Gmp5
+      memory_arn: arn:aws:bedrock-agentcore:us-east-1:782267171941:memory/matching_agent_agentcore_mem-n3GOU0Gmp5
+      memory_name: matching_agent_agentcore_mem
+      event_expiry_days: 30
+      first_invoke_memory_check_done: false
+    authorizer_configuration: null
+    request_header_configuration: null
+    oauth_configuration: null
+  categorization_agent_agentcore:
+    name: categorization_agent_agentcore
+    entrypoint: categorization_agent_agentcore.py
+    platform: linux/arm64
+    container_runtime: none
+    aws:
+      execution_role: arn:aws:iam::782267171941:role/AmazonBedrockAgentCoreSDKRuntime-us-east-1-4e8c0eb730
+      execution_role_auto_create: false
+      account: '782267171941'
+      region: us-east-1
+      ecr_repository: 782267171941.dkr.ecr.us-east-1.amazonaws.com/bedrock-agentcore-categorization_agent_agentcore
+      ecr_auto_create: false
+      network_configuration:
+        network_mode: PUBLIC
+      protocol_configuration:
+        server_protocol: HTTP
+      observability:
+        enabled: true
+    bedrock_agentcore:
+      agent_id: categorization_agent_agentcore-trWcYeHEzN
+      agent_arn: arn:aws:bedrock-agentcore:us-east-1:782267171941:runtime/categorization_agent_agentcore-trWcYeHEzN
+      agent_session_id: null
+    codebuild:
+      project_name: bedrock-agentcore-categorization_agent_agentcore-builder
+      execution_role: arn:aws:iam::782267171941:role/AmazonBedrockAgentCoreSDKCodeBuild-us-east-1-4e8c0eb730
+      source_bucket: bedrock-agentcore-codebuild-sources-782267171941-us-east-1
+    memory:
+      mode: STM_ONLY
+      memory_id: categorization_agent_agentcore_mem-fG1JD7BQy4
+      memory_arn: arn:aws:bedrock-agentcore:us-east-1:782267171941:memory/categorization_agent_agentcore_mem-fG1JD7BQy4
+      memory_name: categorization_agent_agentcore_mem
+      event_expiry_days: 30
+      first_invoke_memory_check_done: false
+    authorizer_configuration: null
+    request_header_configuration: null
+    oauth_configuration: null

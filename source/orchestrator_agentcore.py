@@ -1,0 +1,70 @@
+#!/usr/bin/env python3
+"""
+AgentCore-compatible Trade Promotion Deduction Orchestrator Agent
+"""
+import os
+import json
+from bedrock_agentcore.runtime import BedrockAgentCoreApp
+from strands import Agent
+from strands.models import BedrockModel
+from agents.data_agent.data_agent import data_agent
+from agents.matching_agent.matching_agent import matching_agent
+from agents.categorization_agent.categorization_agent import categorization_agent
+
+# Initialize AgentCore App
+app = BedrockAgentCoreApp()
+
+def load_prompt(file_path):
+    """Load prompt from a text file."""
+    with open(file_path, 'r') as file:
+        return file.read()
+
+def load_config(file_path):
+    """Load configuration from a JSON file."""
+    with open(file_path, 'r') as file:
+        return json.load(file)
+
+# Get the directory where agent files are located
+agent_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'agents', 'orchestrator_agent')
+
+# Load the orchestrator prompt and configuration
+ORCHESTRATOR_PROMPT = load_prompt(os.path.join(agent_dir, 'orchestrator_prompt.txt'))
+CONFIG = load_config(os.path.join(agent_dir, 'config.json'))
+
+@app.entrypoint
+def orchestrator_agent_handler(s3_document_package_uri: str) -> str:
+    """
+    AgentCore entrypoint for trade promotion deduction processing workflow.
+    
+    Args:
+        s3_document_package_uri: S3 URI of the uploaded trade promotion deduction document package
+        
+    Returns:
+        Processing status and results from all agents
+    """
+    try:
+        # Create a model instance using the configuration
+        model_config = CONFIG["model"]
+        model = BedrockModel(
+            model_id=model_config["model_id"],
+            temperature=model_config["temperature"],
+            top_p=model_config["top_p"],
+            max_tokens=model_config["max_tokens"]
+        )
+        
+        # Create orchestrator agent with other agents as tools
+        orchestrator = Agent(
+            system_prompt=ORCHESTRATOR_PROMPT,
+            model=model,
+            tools=[data_agent, matching_agent, categorization_agent]
+        )
+        
+        # Process the document package through the workflow
+        query = f"Process trade promotion deduction document package from S3 URI: {s3_document_package_uri}"
+        response = orchestrator(query)
+        return str(response.message)
+    except Exception as e:
+        return f"Error in orchestration: {str(e)}"
+
+if __name__ == "__main__":
+    app.run()

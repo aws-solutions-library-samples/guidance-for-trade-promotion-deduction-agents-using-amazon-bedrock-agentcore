@@ -1,8 +1,14 @@
-// Mock API for demonstration
-// Replace with actual AWS API Gateway endpoints
+// API Configuration
+// Set REACT_APP_API_URL environment variable to use real backend
+// Otherwise falls back to mock data for demonstration
 
-export const processDeduction = async (s3Uri) => {
-  // Simulate API call delay
+import axios from 'axios';
+
+const API_BASE_URL = process.env.REACT_APP_API_URL;
+const USE_MOCK = !API_BASE_URL;
+
+// Mock data for demonstration
+const mockProcessDeduction = async (s3Uri) => {
   await new Promise(resolve => setTimeout(resolve, 2000));
   
   return {
@@ -23,20 +29,17 @@ export const processDeduction = async (s3Uri) => {
     agent_logs: [
       { agent: 'orchestrator', message: 'Workflow initiated', timestamp: Date.now() },
       { agent: 'data', message: 'Documents extracted from S3', timestamp: Date.now() + 1000 },
-      { agent: 'categorization', message: 'Classified as Off-Invoice', timestamp: Date.now() + 2000 },
-      { agent: 'matching', message: 'Three-way match completed', timestamp: Date.now() + 3000 }
+      { agent: 'matching', message: 'Three-way match completed', timestamp: Date.now() + 2000 },
+      { agent: 'categorization', message: 'Classified as Off-Invoice', timestamp: Date.now() + 3000 }
     ]
   };
 };
 
-// For actual AWS integration:
-/*
-import axios from 'axios';
-
-const API_BASE_URL = process.env.REACT_APP_API_URL || 'https://your-api-gateway-url';
-
-export const processDeduction = async (s3Uri) => {
+// Real API integration
+const realProcessDeduction = async (s3Uri) => {
   const response = await axios.post(`${API_BASE_URL}/process`, { s3Uri });
   return response.data;
 };
-*/
+
+// Export the appropriate implementation
+export const processDeduction = USE_MOCK ? mockProcessDeduction : realProcessDeduction;
