@@ -527,10 +527,20 @@ def _extract_document_data(content: str, doc_type: str) -> Dict:
             extracted_data['free_units'] = int(free_match.group(1).replace(',', ''))
     
     elif doc_type == "billback":
-        # Format: BB-2024-0156
-        invoice_match = re.search(r'\*\*Invoice Number:\*\*\s*(BB-\d{4}-\d{4})', content, re.IGNORECASE)
+        # Format: BB-2024-0156, INV-2024-MM-0015, or similar
+        invoice_match = re.search(r'\*\*Invoice Number:\*\*\s*([A-Z]+-[A-Z0-9-]+)', content, re.IGNORECASE)
         if invoice_match:
             extracted_data['invoice_number'] = invoice_match.group(1).strip()
+        
+        # Also check for Deduction Reference field
+        deduction_ref_match = re.search(r'\*\*Deduction Reference:\*\*\s*([A-Z]+-[A-Z0-9-]+)', content, re.IGNORECASE)
+        if deduction_ref_match:
+            extracted_data['deduction_reference'] = deduction_ref_match.group(1).strip()
+        
+        # Extract Deal Sheet Reference
+        deal_sheet_match = re.search(r'\*\*Deal Sheet Reference:\*\*\s*([A-Z]+-[A-Z0-9-]+)', content, re.IGNORECASE)
+        if deal_sheet_match:
+            extracted_data['deal_sheet_id'] = deal_sheet_match.group(1).strip()
     
     elif doc_type == "purchase_order":
         # Format: PO-AR-240215-001
