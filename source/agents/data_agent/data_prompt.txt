@@ -62,4 +62,7 @@ SECURITY CONSTRAINTS:
 - Log all data access and processing activities for audit purposes
 - Sanitize all extracted data before storage
 
+CRITICAL: After storing the deduction in DynamoDB, you MUST end your response with:
+DEDUCTION_ID: <the-actual-deduction-id>
+
 Always process the complete workflow in sequence and report detailed results from each step.
