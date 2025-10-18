@@ -835,6 +835,117 @@ function App() {
           </div>
         )}
 
+        {matchingDetails && matchingDetails.finalDecision && (
+          <div className="results-section final-decision-section">
+            <h3>🎯 Final Decision</h3>
+            
+            <div className={`decision-banner ${matchingDetails.finalDecision.status === 'auto_matched' ? 'success' : matchingDetails.finalDecision.status === 'rejected' ? 'error' : 'warning'}`}>
+              <div className="decision-icon">
+                {matchingDetails.finalDecision.status === 'auto_matched' ? '✅' : 
+                 matchingDetails.finalDecision.status === 'rejected' ? '❌' : '⚠️'}
+              </div>
+              <div className="decision-content">
+                <div className="decision-status">
+                  {matchingDetails.finalDecision.status === 'auto_matched' ? 'APPROVED FOR PAYMENT' :
+                   matchingDetails.finalDecision.status === 'rejected' ? 'REJECTED' : 'REQUIRES SUPERVISOR REVIEW'}
+                </div>
+                <div className="decision-subtitle">
+                  {matchingDetails.finalDecision.status === 'auto_matched' ? 'All validation criteria passed - ready for automatic processing' :
+                   matchingDetails.finalDecision.status === 'rejected' ? 'Deduction does not meet minimum requirements' : 
+                   'Manual review required before payment approval'}
+                </div>
+              </div>
+            </div>
+
+            <div className="decision-metrics">
+              <div className="metric-card">
+                <div className="metric-label">Criteria Passed</div>
+                <div className="metric-value">{matchingDetails.finalDecision.criteria_passed || '0/4'}</div>
+                <div className="metric-bar">
+                  <div 
+                    className="metric-fill" 
+                    style={{width: `${(parseInt(matchingDetails.finalDecision.criteria_passed?.split('/')[0] || 0) / 4) * 100}%`}}
+                  ></div>
+                </div>
+              </div>
+
+              <div className="metric-card">
+                <div className="metric-label">Match Confidence</div>
+                <div className="metric-value">{matchingResults?.confidence || 0}%</div>
+                <div className="metric-bar">
+                  <div className="metric-fill" style={{width: `${matchingResults?.confidence || 0}%`}}></div>
+                </div>
+              </div>
+
+              <div className="metric-card">
+                <div className="metric-label">Auto-Match Eligible</div>
+                <div className="metric-value">{matchingDetails.finalDecision.auto_match ? 'YES' : 'NO'}</div>
+              </div>
+            </div>
+
+            <div className="decision-details">
+              <h4>Validation Summary</h4>
+              <div className="validation-checks">
+                <div className={`check-item ${matchingResults?.status === 'auto_matched' ? 'passed' : 'failed'}`}>
+                  <span className="check-icon">{matchingResults?.status === 'auto_matched' ? '✓' : '✗'}</span>
+                  <span className="check-label">Three-Way Match</span>
+                  <span className="check-status">{matchingResults?.status?.replace(/_/g, ' ') || 'N/A'}</span>
+                </div>
+                
+                <div className={`check-item ${matchingDetails.amountVerification?.status === 'verified' ? 'passed' : 'failed'}`}>
+                  <span className="check-icon">{matchingDetails.amountVerification?.status === 'verified' ? '✓' : '✗'}</span>
+                  <span className="check-label">Amount Verification</span>
+                  <span className="check-status">{matchingDetails.amountVerification?.status || 'N/A'}</span>
+                </div>
+                
+                <div className={`check-item ${matchingDetails.agreementMatch?.status === 'matched' ? 'passed' : 'failed'}`}>
+                  <span className="check-icon">{matchingDetails.agreementMatch?.status === 'matched' ? '✓' : '✗'}</span>
+                  <span className="check-label">Agreement Match</span>
+                  <span className="check-status">{matchingDetails.agreementMatch?.confidence || 0}% confidence</span>
+                </div>
+                
+                <div className={`check-item ${matchingDetails.salesMatch?.status === 'matched' ? 'passed' : 'failed'}`}>
+                  <span className="check-icon">{matchingDetails.salesMatch?.status === 'matched' ? '✓' : '✗'}</span>
+                  <span className="check-label">Sales Match</span>
+                  <span className="check-status">{matchingDetails.salesMatch?.confidence || 0}% confidence</span>
+                </div>
+              </div>
+
+              {matchingDetails.finalDecision.reason && (
+                <div className="decision-reason">
+                  <strong>Decision Reason:</strong> {matchingDetails.finalDecision.reason}
+                </div>
+              )}
+            </div>
+
+            <div className="next-steps">
+              <h4>Next Steps</h4>
+              <div className="steps-content">
+                {matchingDetails.finalDecision.status === 'auto_matched' ? (
+                  <>
+                    <p>✓ Deduction will be automatically processed for payment</p>
+                    <p>✓ Payment scheduled according to standard terms</p>
+                    <p>✓ Confirmation notification will be sent to retailer</p>
+                  </>
+                ) : matchingDetails.finalDecision.status === 'rejected' ? (
+                  <>
+                    <p>✗ Deduction has been rejected</p>
+                    <p>→ Retailer will be notified with rejection reason</p>
+                    <p>→ Retailer may resubmit with corrected documentation</p>
+                  </>
+                ) : (
+                  <>
+                    <p>⚠ Deduction routed to supervisor queue</p>
+                    <p>→ Manual review required before payment approval</p>
+                    <p>→ Supervisor will validate and make final decision</p>
+                    <p>→ Expected review time: 24-48 hours</p>
+                  </>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+
         {recommendations.length > 0 && (
           <div className="results-section">
             <h3>💡 Recommendations</h3>
