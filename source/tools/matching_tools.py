@@ -17,12 +17,10 @@ def get_reference_data(table_name: str, key: str):
         response = table.get_item(Key={'config_key': key})
         item = response.get('Item', {})
         config_value = item.get('config_value', {})
-        logger.info(f"✓ get_reference_data: key={key}, found={bool(item)}, type={type(config_value).__name__}, keys={list(config_value.keys()) if isinstance(config_value, dict) else 'N/A'}")
+        logger.info(f"✓ get_reference_data: key={key}, response_keys={list(response.keys())}, item_keys={list(item.keys()) if item else 'None'}, config_type={type(config_value).__name__}")
         return config_value
     except Exception as e:
-        logger.error(f"✗ get_reference_data ERROR: key={key}, error={str(e)}")
-        import traceback
-        logger.error(traceback.format_exc())
+        logger.error(f"✗ get_reference_data ERROR: key={key}, error={str(e)}, type={type(e).__name__}")
         return {}
 
 @tool
@@ -36,15 +34,27 @@ def amount_verifier(data: str) -> str:
     Returns:
         Amount verification results with variance analysis
     """
+    logger.info(f"🔍 amount_verifier START: data length={len(data)}")
     try:
         parsed_data = json.loads(data)
+        logger.info(f"🔍 amount_verifier: parsed_data keys={list(parsed_data.keys())}")
         
         # Get verification rules from DynamoDB
+        logger.info("🔍 amount_verifier: calling get_reference_data")
         verification_rules = get_reference_data('tpd-config', 'amount_verification_rules')
-        print(f"DEBUG amount_verifier: verification_rules type={type(verification_rules)}, keys={list(verification_rules.keys()) if isinstance(verification_rules, dict) else 'not dict'}")
+        logger.info(f"🔍 amount_verifier: verification_rules={verification_rules}")
+        
         if not verification_rules or 'retailer_limits' not in verification_rules:
-            print(f"DEBUG amount_verifier: FAILED - verification_rules={verification_rules}")
-            return json.dumps({"error": "Amount verification rules configuration not found"}, indent=2)
+            error_msg = {
+                "error": "Amount verification rules configuration not found",
+                "debug": {
+                    "verification_rules_type": str(type(verification_rules)),
+                    "verification_rules_value": str(verification_rules),
+                    "has_retailer_limits": 'retailer_limits' in verification_rules if isinstance(verification_rules, dict) else False
+                }
+            }
+            logger.error(f"🔍 amount_verifier: FAILED - {error_msg}")
+            return json.dumps(error_msg, indent=2)
         
         # Extract financial data
         actual_deduction = Decimal(str(parsed_data.get('total_deduction_amount', 0)))
