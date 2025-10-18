@@ -53,7 +53,7 @@ AVAILABLE TOOLS:
 - dynamodb_storage: Store processed data in DynamoDB
 
 SECURITY CONSTRAINTS:
-- Only process S3 URIs with 'trade-promotion' in the bucket name
+- Only process S3 URIs with 'trade-promotion' or 'tpd-documents' in the bucket name
 - Never expose or log sensitive financial data in plain text
 - Validate all input parameters before processing
 - Only access authorized DynamoDB tables (trade-promotion-deductions, tpd-config)
