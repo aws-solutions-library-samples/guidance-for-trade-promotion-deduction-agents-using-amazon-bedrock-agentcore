@@ -473,28 +473,6 @@ function App() {
           </button>
         </div>
 
-        <div className="agent-flow">
-          <div className={`agent-card ${currentAgent === 'orchestrator' ? 'active' : ''}`}>
-            <h3>🎯 Orchestrator</h3>
-            <p>Workflow coordination</p>
-          </div>
-          <div className="arrow">→</div>
-          <div className={`agent-card ${currentAgent === 'data' ? 'active' : ''}`}>
-            <h3>📄 Data Agent</h3>
-            <p>Document extraction</p>
-          </div>
-          <div className="arrow">→</div>
-          <div className={`agent-card ${currentAgent === 'matching' ? 'active' : ''}`}>
-            <h3>🔍 Matching Agent</h3>
-            <p>Three-way validation</p>
-          </div>
-          <div className="arrow">→</div>
-          <div className={`agent-card ${currentAgent === 'categorization' ? 'active' : ''}`}>
-            <h3>🏷️ Categorization</h3>
-            <p>Deduction classification</p>
-          </div>
-        </div>
-
         <div className="progress-timeline">
           <div className={`timeline-stage ${workflowStages.data}`}>
             <div className="stage-icon">
