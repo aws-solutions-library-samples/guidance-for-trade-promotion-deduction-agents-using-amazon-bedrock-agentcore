@@ -50,6 +50,7 @@ function App() {
     matching: [],
     categorization: []
   });
+  const [activeTab, setActiveTab] = useState('orchestrator');
   const [expandedAgents, setExpandedAgents] = useState({
     orchestrator: true,
     data: true,
@@ -299,6 +300,7 @@ function App() {
           if (logMessage.includes('[DATA_AGENT]')) {
             agentType = 'data';
             setCurrentAgent('data');
+            setActiveTab('data');
             setWorkflowStages(prev => ({ ...prev, data: 'in-progress' }));
             setStageProgress(prev => ({ ...prev, data: Math.min(prev.data + 15, 90) }));
             displayMessage = logMessage.replace('[DATA_AGENT]', '').trim();
@@ -311,6 +313,7 @@ function App() {
           } else if (logMessage.includes('[MATCHING_AGENT]')) {
             agentType = 'matching';
             setCurrentAgent('matching');
+            setActiveTab('matching');
             setWorkflowStages(prev => ({ ...prev, data: 'completed', matching: 'in-progress' }));
             setStageProgress(prev => ({ ...prev, data: 100, matching: Math.min(prev.matching + 20, 90) }));
             displayMessage = logMessage.replace('[MATCHING_AGENT]', '').trim();
@@ -322,6 +325,8 @@ function App() {
             }
           } else if (logMessage.includes('[CATEGORIZATION_AGENT]')) {
             agentType = 'categorization';
+            setCurrentAgent('categorization');
+            setActiveTab('categorization');
             setCurrentAgent('categorization');
             setWorkflowStages(prev => ({ ...prev, matching: 'completed', categorization: 'in-progress' }));
             setStageProgress(prev => ({ ...prev, matching: 100, categorization: Math.min(prev.categorization + 25, 90) }));
@@ -539,50 +544,46 @@ function App() {
         <div className="logs-section">
           <h3>Processing Logs</h3>
           
-          {['orchestrator', 'data', 'matching', 'categorization'].map(agent => {
-            const logs = agentLogs[agent];
-            if (logs.length === 0) return null;
-            
-            const agentConfig = {
-              orchestrator: { icon: '🤖', label: 'Orchestrator', color: 'blue' },
-              data: { icon: '📊', label: 'Data Agent', color: 'green' },
-              matching: { icon: '🔍', label: 'Matching Agent', color: 'purple' },
-              categorization: { icon: '🏷️', label: 'Categorization Agent', color: 'orange' }
-            }[agent];
-            
-            const summary = agent === 'data' && results?.documentCount 
-              ? `Extracted ${results.documentCount} documents ✓`
-              : agent === 'matching' && matchingResults?.confidence
-              ? `${matchingResults.confidence}% confidence, ${matchingResults.status.replace(/_/g, ' ')} ${matchingResults.decision === 'REJECTED' ? '⚠️' : '✓'}`
-              : agent === 'categorization' && results?.promotionType
-              ? results.promotionType
-              : `${logs.length} logs`;
-            
-            return (
-              <div key={agent} className={`agent-log-section ${agentConfig.color}`}>
+          <div className="log-tabs">
+            {['orchestrator', 'data', 'matching', 'categorization'].map(agent => {
+              const agentConfig = {
+                orchestrator: { icon: '🤖', label: 'Orchestrator', color: 'blue' },
+                data: { icon: '📊', label: 'Data Agent', color: 'green' },
+                matching: { icon: '🔍', label: 'Matching Agent', color: 'purple' },
+                categorization: { icon: '🏷️', label: 'Categorization Agent', color: 'orange' }
+              }[agent];
+              
+              const logs = agentLogs[agent];
+              const isActive = activeTab === agent;
+              
+              return (
                 <div 
-                  className="agent-log-header"
-                  onClick={() => setExpandedAgents(prev => ({ ...prev, [agent]: !prev[agent] }))}
+                  key={agent}
+                  className={`log-tab ${agentConfig.color} ${isActive ? 'active' : ''}`}
+                  onClick={() => setActiveTab(agent)}
                 >
-                  <span className="expand-icon">{expandedAgents[agent] ? '▼' : '▶'}</span>
-                  <span className="agent-icon">{agentConfig.icon}</span>
-                  <span className="agent-label">{agentConfig.label}</span>
-                  <span className="agent-count">({logs.length} logs)</span>
-                  <span className="agent-summary">- {summary}</span>
+                  <span className="tab-icon">{agentConfig.icon}</span>
+                  <span className="tab-label">{agentConfig.label}</span>
+                  <span className="tab-badge">{logs.length}</span>
                 </div>
-                {expandedAgents[agent] && (
-                  <div className="agent-logs">
-                    {logs.map((log, idx) => (
-                      <div key={idx} className="log-entry">
-                        <span className="timestamp">{log.timestamp}</span>
-                        <span className="message">{log.message}</span>
-                      </div>
-                    ))}
+              );
+            })}
+          </div>
+          
+          <div className="log-content">
+            {agentLogs[activeTab].length === 0 ? (
+              <div className="log-empty">No logs yet for {activeTab} agent</div>
+            ) : (
+              <div className="agent-logs">
+                {agentLogs[activeTab].map((log, idx) => (
+                  <div key={idx} className="log-entry">
+                    <span className="timestamp">{log.timestamp}</span>
+                    <span className="message">{log.message}</span>
                   </div>
-                )}
+                ))}
               </div>
-            );
-          })}
+            )}
+          </div>
           <div ref={logsEndRef} />
         </div>
 

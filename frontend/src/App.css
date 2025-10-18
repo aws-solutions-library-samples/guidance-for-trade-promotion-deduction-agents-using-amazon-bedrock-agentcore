@@ -308,104 +308,154 @@ body::before {
   color: #4b5563;
 }
 
-/* Logs Section */
+/* Logs Section - Tabbed View */
 .logs-section {
   background: rgba(26, 31, 46, 0.6);
   backdrop-filter: blur(20px);
   padding: 1.5rem;
   border-radius: 12px;
   border: 1px solid rgba(255, 153, 0, 0.1);
-  max-height: 600px;
-  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
 }
 
 .logs-section h3 {
   color: #ffffff;
   font-size: 1.25rem;
-  margin-bottom: 1rem;
   font-weight: 600;
+  margin: 0;
 }
 
-.agent-log-section {
-  margin-bottom: 1rem;
-  border-radius: 8px;
-  overflow: hidden;
-  border: 2px solid transparent;
+.log-tabs {
+  display: flex;
+  gap: 0.5rem;
+  border-bottom: 2px solid rgba(75, 85, 99, 0.3);
+  padding-bottom: 0.5rem;
+}
+
+.log-tab {
+  flex: 1;
+  padding: 0.875rem 1rem;
   background: rgba(15, 20, 25, 0.4);
-  transition: all 0.3s ease;
-}
-
-.agent-log-section.blue {
-  border-color: rgba(59, 130, 246, 0.3);
-}
-
-.agent-log-section.green {
-  border-color: rgba(16, 185, 129, 0.3);
-}
-
-.agent-log-section.purple {
-  border-color: rgba(139, 92, 246, 0.3);
-}
-
-.agent-log-section.orange {
-  border-color: rgba(255, 153, 0, 0.3);
-}
-
-.agent-log-header {
-  padding: 1rem;
+  border: 2px solid transparent;
+  border-radius: 8px 8px 0 0;
   cursor: pointer;
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 0.5rem;
-  font-weight: 500;
   transition: all 0.3s ease;
+  position: relative;
 }
 
-.agent-log-header:hover {
-  background: rgba(255, 153, 0, 0.05);
+.log-tab:hover {
+  background: rgba(15, 20, 25, 0.6);
 }
 
-.expand-icon {
-  font-size: 0.875rem;
-  color: #9ca3af;
-  width: 16px;
-  transition: transform 0.3s ease;
+.log-tab.blue { border-color: rgba(59, 130, 246, 0.3); }
+.log-tab.green { border-color: rgba(16, 185, 129, 0.3); }
+.log-tab.purple { border-color: rgba(139, 92, 246, 0.3); }
+.log-tab.orange { border-color: rgba(255, 153, 0, 0.3); }
+
+.log-tab.active {
+  background: rgba(255, 153, 0, 0.1);
+  border-color: #FF9900;
+  border-bottom-color: transparent;
+  transform: translateY(2px);
 }
 
-.agent-icon {
+.log-tab.active.blue { 
+  background: rgba(59, 130, 246, 0.1);
+  border-color: #3b82f6;
+  border-bottom-color: transparent;
+}
+
+.log-tab.active.green { 
+  background: rgba(16, 185, 129, 0.1);
+  border-color: #10b981;
+  border-bottom-color: transparent;
+}
+
+.log-tab.active.purple { 
+  background: rgba(139, 92, 246, 0.1);
+  border-color: #8b5cf6;
+  border-bottom-color: transparent;
+}
+
+.log-tab.active.orange { 
+  background: rgba(255, 153, 0, 0.1);
+  border-color: #FF9900;
+  border-bottom-color: transparent;
+}
+
+.tab-icon {
   font-size: 1.25rem;
 }
 
-.agent-label {
+.tab-label {
   color: #e5e7eb;
-  font-size: 1rem;
+  font-size: 0.875rem;
+  font-weight: 500;
 }
 
-.agent-count {
+.tab-badge {
+  background: rgba(255, 153, 0, 0.2);
+  color: #FF9900;
+  padding: 0.125rem 0.5rem;
+  border-radius: 12px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  min-width: 24px;
+  text-align: center;
+}
+
+.log-tab.active .tab-badge {
+  background: #FF9900;
+  color: #000000;
+}
+
+.log-content {
+  background: rgba(15, 20, 25, 0.4);
+  border-radius: 8px;
+  padding: 1rem;
+  min-height: 300px;
+  max-height: 500px;
+  overflow-y: auto;
+}
+
+.log-empty {
   color: #6b7280;
-  font-size: 0.875rem;
-}
-
-.agent-summary {
-  color: #9ca3af;
-  font-size: 0.875rem;
-  margin-left: auto;
+  text-align: center;
+  padding: 3rem;
+  font-style: italic;
 }
 
 .agent-logs {
-  padding: 0 1rem 1rem 1rem;
-  max-height: 400px;
-  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
 }
 
 .agent-logs .log-entry {
   padding: 0.75rem;
-  margin-bottom: 0.5rem;
   background: rgba(15, 20, 25, 0.6);
   border-left: 3px solid rgba(255, 153, 0, 0.3);
   border-radius: 4px;
   font-size: 0.875rem;
   transition: all 0.2s ease;
+  animation: slide-in 0.3s ease;
+}
+
+@keyframes slide-in {
+  from {
+    opacity: 0;
+    transform: translateX(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
 }
 
 .agent-logs .log-entry:hover {
@@ -422,6 +472,17 @@ body::before {
 
 .agent-logs .log-entry .message {
   color: #d1d5db;
+}
+
+/* Remove old agent-log-section styles */
+.agent-log-section,
+.agent-log-header,
+.expand-icon,
+.agent-icon,
+.agent-label,
+.agent-count,
+.agent-summary {
+  display: none;
 }
 
 /* Results Section */
