@@ -505,15 +505,15 @@ function App() {
               {workflowStages.data === 'completed' ? '✓' : workflowStages.data === 'in-progress' ? '⏳' : '⏸'}
             </div>
             <div className="stage-label">Data Extraction</div>
+            {workflowStages.data === 'in-progress' && liveMetrics.totalDocuments > 0 && (
+              <div className="stage-metric">Processing {liveMetrics.totalDocuments} docs</div>
+            )}
             <div className="stage-progress">
               <div className="progress-bar">
                 <div className="progress-fill" style={{width: `${stageProgress.data}%`}}></div>
               </div>
               <div className="progress-text">{stageProgress.data}%</div>
             </div>
-            {workflowStages.data === 'in-progress' && liveMetrics.totalDocuments > 0 && (
-              <div className="stage-metric">Processing {liveMetrics.totalDocuments} docs</div>
-            )}
           </div>
           <div className="timeline-arrow">
             <div className={`flow-line ${workflowStages.data === 'completed' ? 'active' : ''}`}></div>
@@ -523,15 +523,15 @@ function App() {
               {workflowStages.matching === 'completed' ? '✓' : workflowStages.matching === 'in-progress' ? '⏳' : '⏸'}
             </div>
             <div className="stage-label">Matching Analysis</div>
+            {workflowStages.matching === 'in-progress' && liveMetrics.currentConfidence > 0 && (
+              <div className="stage-metric">{liveMetrics.currentConfidence}% confidence</div>
+            )}
             <div className="stage-progress">
               <div className="progress-bar">
                 <div className="progress-fill" style={{width: `${stageProgress.matching}%`}}></div>
               </div>
               <div className="progress-text">{stageProgress.matching}%</div>
             </div>
-            {workflowStages.matching === 'in-progress' && liveMetrics.currentConfidence > 0 && (
-              <div className="stage-metric">{liveMetrics.currentConfidence}% confidence</div>
-            )}
           </div>
           <div className="timeline-arrow">
             <div className={`flow-line ${workflowStages.matching === 'completed' ? 'active' : ''}`}></div>
@@ -556,15 +556,15 @@ function App() {
               {workflowStages.complete === 'completed' ? '✓' : workflowStages.complete === 'in-progress' ? '⏳' : '⏸'}
             </div>
             <div className="stage-label">Complete</div>
+            {workflowStages.complete === 'completed' && liveMetrics.processingTime > 0 && (
+              <div className="stage-metric">✓ {liveMetrics.processingTime}s</div>
+            )}
             <div className="stage-progress">
               <div className="progress-bar">
                 <div className="progress-fill" style={{width: `${stageProgress.complete}%`}}></div>
               </div>
               <div className="progress-text">{stageProgress.complete}%</div>
             </div>
-            {workflowStages.complete === 'completed' && liveMetrics.processingTime > 0 && (
-              <div className="stage-metric">✓ {liveMetrics.processingTime}s</div>
-            )}
           </div>
         </div>
 
