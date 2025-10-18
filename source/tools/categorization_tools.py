@@ -21,7 +21,7 @@ def classification_tool(data: str) -> str:
     Apply rule-based classification algorithms to categorize trade promotion deductions.
     
     Args:
-        data: Deduction data to classify
+        data: Deduction data to classify as JSON string with fields: promotion_type, document_types, deduction_amount, product_description, retailer_name
         
     Returns:
         Classification results with predicted categories
@@ -32,7 +32,7 @@ def classification_tool(data: str) -> str:
         # Get classification rules from DynamoDB
         classification_rules = get_reference_data('tpd-config', 'classification_rules')
         if not classification_rules:
-            return json.dumps({"error": "Classification rules configuration not found"}, indent=2)
+            return json.dumps({"error": "Classification rules not found in DynamoDB config table", "status": "config_missing"}, indent=2)
         
         # Extract features
         promotion_type = parsed_data.get('promotion_type', '').lower()
@@ -104,8 +104,12 @@ def classification_tool(data: str) -> str:
         }
         
         return json.dumps(classification_result, indent=2)
+    except json.JSONDecodeError as e:
+        return json.dumps({"error": f"Invalid JSON input: {str(e)}", "status": "json_error"}, indent=2)
+    except KeyError as e:
+        return json.dumps({"error": f"Missing required field: {str(e)}", "status": "missing_field"}, indent=2)
     except Exception as e:
-        return json.dumps({"error": str(e)}, indent=2)
+        return json.dumps({"error": f"Classification failed: {str(e)}", "status": "exception", "type": type(e).__name__}, indent=2)
 
 @tool
 def category_mapper(classification_data: str) -> str:
@@ -135,8 +139,12 @@ def category_mapper(classification_data: str) -> str:
             category_mapping['classification_confidence'] = parsed_data['category_probabilities'].get(primary_category, 0.0)
         
         return json.dumps(category_mapping, indent=2)
+    except json.JSONDecodeError as e:
+        return json.dumps({"error": f"Invalid JSON input: {str(e)}", "status": "json_error"}, indent=2)
+    except KeyError as e:
+        return json.dumps({"error": f"Missing required field: {str(e)}", "status": "missing_field"}, indent=2)
     except Exception as e:
-        return json.dumps({"error": str(e)}, indent=2)
+        return json.dumps({"error": f"Category mapping failed: {str(e)}", "status": "exception", "type": type(e).__name__}, indent=2)
 
 @tool
 def categorization_confidence_scorer(categorization_data: str) -> str:
