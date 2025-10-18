@@ -471,6 +471,39 @@ function App() {
       </header>
 
       <div className="container">
+        <div className="page-navigation">
+          <button 
+            className={`page-tab ${activePage === 1 ? 'active' : ''}`}
+            onClick={() => setActivePage(1)}
+          >
+            <span className="page-icon">📊</span>
+            <span className="page-label">Overview</span>
+          </button>
+          <button 
+            className={`page-tab ${activePage === 2 ? 'active' : ''}`}
+            onClick={() => setActivePage(2)}
+          >
+            <span className="page-icon">📝</span>
+            <span className="page-label">Processing Logs</span>
+          </button>
+          <button 
+            className={`page-tab ${activePage === 3 ? 'active' : ''}`}
+            onClick={() => setActivePage(3)}
+          >
+            <span className="page-icon">📋</span>
+            <span className="page-label">Results & Analysis</span>
+          </button>
+          <button 
+            className={`page-tab ${activePage === 4 ? 'active' : ''}`}
+            onClick={() => setActivePage(4)}
+          >
+            <span className="page-icon">🎯</span>
+            <span className="page-label">Final Decision</span>
+          </button>
+        </div>
+
+        {activePage === 1 && (
+        <>
         <div className="input-section">
           <label>Select Test Scenario:</label>
           <div className="scenario-selector">
@@ -585,37 +618,8 @@ function App() {
             )}
           </div>
         )}
-
-        <div className="page-navigation">
-          <button 
-            className={`page-tab ${activePage === 1 ? 'active' : ''}`}
-            onClick={() => setActivePage(1)}
-          >
-            <span className="page-icon">📊</span>
-            <span className="page-label">Overview</span>
-          </button>
-          <button 
-            className={`page-tab ${activePage === 2 ? 'active' : ''}`}
-            onClick={() => setActivePage(2)}
-          >
-            <span className="page-icon">📝</span>
-            <span className="page-label">Processing Logs</span>
-          </button>
-          <button 
-            className={`page-tab ${activePage === 3 ? 'active' : ''}`}
-            onClick={() => setActivePage(3)}
-          >
-            <span className="page-icon">📋</span>
-            <span className="page-label">Results & Analysis</span>
-          </button>
-          <button 
-            className={`page-tab ${activePage === 4 ? 'active' : ''}`}
-            onClick={() => setActivePage(4)}
-          >
-            <span className="page-icon">🎯</span>
-            <span className="page-label">Final Decision</span>
-          </button>
-        </div>
+        </>
+        )}
 
         {activePage === 2 && (
         <div className="logs-section">

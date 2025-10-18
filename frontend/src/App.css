@@ -1278,11 +1278,16 @@ body::before {
 .page-navigation {
   display: flex;
   gap: 1rem;
-  margin: 2rem 0;
+  margin: 0 0 2rem 0;
   padding: 1rem;
-  background: rgba(15, 20, 25, 0.4);
-  border-radius: 12px;
+  background: rgba(15, 20, 25, 0.95);
+  border-radius: 0 0 12px 12px;
   border: 1px solid rgba(75, 85, 99, 0.3);
+  border-top: none;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  backdrop-filter: blur(10px);
 }
 
 .page-tab {
