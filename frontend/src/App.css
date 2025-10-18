@@ -1278,8 +1278,8 @@ body::before {
 .page-navigation {
   display: flex;
   gap: 0.75rem;
-  margin: 0 0 2rem 0;
-  padding: 1rem;
+  margin: 0 0 1.5rem 0;
+  padding: 0.75rem;
   background: linear-gradient(135deg, rgba(15, 20, 25, 0.98) 0%, rgba(26, 31, 46, 0.98) 100%);
   border-radius: 0 0 12px 12px;
   border: 1px solid rgba(255, 153, 0, 0.2);
@@ -1294,10 +1294,11 @@ body::before {
 .page-tab {
   flex: 1;
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
   align-items: center;
-  gap: 0.5rem;
-  padding: 1rem 1.5rem;
+  justify-content: center;
+  gap: 0.75rem;
+  padding: 0.75rem 1.25rem;
   background: linear-gradient(135deg, rgba(15, 20, 25, 0.8) 0%, rgba(26, 31, 46, 0.6) 100%);
   border: 2px solid rgba(75, 85, 99, 0.4);
   border-radius: 10px;
@@ -1326,7 +1327,7 @@ body::before {
 
 .page-tab:hover {
   border-color: rgba(255, 153, 0, 0.6);
-  transform: translateY(-3px);
+  transform: translateY(-2px);
   background: linear-gradient(135deg, rgba(15, 20, 25, 0.9) 0%, rgba(26, 31, 46, 0.8) 100%);
   box-shadow: 0 6px 20px rgba(255, 153, 0, 0.2);
   color: #e5e7eb;
@@ -1337,7 +1338,7 @@ body::before {
   background: linear-gradient(135deg, rgba(255, 153, 0, 0.2) 0%, rgba(255, 153, 0, 0.05) 100%);
   color: #ffffff;
   box-shadow: 0 0 30px rgba(255, 153, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.1);
-  transform: translateY(-2px);
+  transform: translateY(-1px);
 }
 
 .page-tab.active::before {
@@ -1345,7 +1346,7 @@ body::before {
 }
 
 .page-icon {
-  font-size: 1.75rem;
+  font-size: 1.25rem;
   filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.3));
   transition: transform 0.3s ease;
 }
