@@ -314,9 +314,20 @@ function App() {
           }, 100);
         },
         (logMessage, timestamp) => {
-          // Skip JSON logs
-          if (logMessage.startsWith('{') || logMessage.startsWith('2025-')) return;
-          if (!logMessage || logMessage.length < 10) return;
+          // Skip JSON, timestamps, empty/short messages
+          if (logMessage.startsWith('{') || logMessage.startsWith('2025-') || !logMessage || logMessage.length < 10) return;
+          
+          // Filter out verbose reasoning and tool outputs
+          if (logMessage.includes('Tool #') || 
+              logMessage.includes('tool_use') ||
+              logMessage.includes('"type":') ||
+              logMessage.includes('thinking') ||
+              logMessage.match(/^(Let me|I will|I am|Now I|First|Next|Then)/i) ||
+              logMessage.match(/^\{.*\}$/) ||
+              logMessage.startsWith('Step ') ||
+              logMessage.includes('```')) {
+            return;
+          }
           
           // Extract recommendations
           if (logMessage.includes('Recommendation:')) {
@@ -342,7 +353,6 @@ function App() {
             setStageProgress(prev => ({ ...prev, data: Math.min(prev.data + 15, 90) }));
             displayMessage = logMessage.replace('[DATA_AGENT]', '').trim();
             
-            // Extract document count
             const docMatch = logMessage.match(/(\d+)\s+document/i);
             if (docMatch) {
               setLiveMetrics(prev => ({ ...prev, totalDocuments: parseInt(docMatch[1]) }));
@@ -355,7 +365,6 @@ function App() {
             setStageProgress(prev => ({ ...prev, data: 100, matching: Math.min(prev.matching + 20, 90) }));
             displayMessage = logMessage.replace('[MATCHING_AGENT]', '').trim();
             
-            // Extract confidence
             const confMatch = logMessage.match(/(\d+\.?\d*)%/);
             if (confMatch) {
               setLiveMetrics(prev => ({ ...prev, currentConfidence: parseFloat(confMatch[1]) }));
@@ -364,29 +373,16 @@ function App() {
             agentType = 'categorization';
             setCurrentAgent('categorization');
             setActiveTab('categorization');
-            setCurrentAgent('categorization');
             setWorkflowStages(prev => ({ ...prev, matching: 'completed', categorization: 'in-progress' }));
             setStageProgress(prev => ({ ...prev, matching: 100, categorization: Math.min(prev.categorization + 25, 90) }));
             displayMessage = logMessage.replace('[CATEGORIZATION_AGENT]', '').trim();
           } else if (logMessage.includes('[ORCHESTRATOR]')) {
             agentType = 'orchestrator';
             displayMessage = logMessage.replace('[ORCHESTRATOR]', '').trim();
-          } else if (logMessage.startsWith('🚀') || logMessage.startsWith('✅') || logMessage.startsWith('❌') || 
-                     logMessage.startsWith('📄') || logMessage.startsWith('🔍') || logMessage.startsWith('🏷️') ||
-                     logMessage.startsWith('⏳') || logMessage.startsWith('📍') || logMessage.startsWith('🎉')) {
-            agentType = 'orchestrator';
-          } else if (logMessage.includes('Delegating') || logMessage.includes('workflow') || 
-                     logMessage.includes('Starting') || logMessage.match(/^\d+\./)) {
-            agentType = 'orchestrator';
-          } else if (logMessage.startsWith('Step ') || logMessage.startsWith('Tool #')) {
-            // These are agent reasoning steps - assign to current agent
-            agentType = currentAgent || 'orchestrator';
           } else {
-            // Default untagged messages to orchestrator
-            agentType = 'orchestrator';
+            return; // Skip untagged messages
           }
           
-          // Skip if no agent type detected (this should rarely happen now)
           if (!agentType) return;
           
           const logEntry = { 
