@@ -398,15 +398,25 @@ function App() {
 
       setLogs(prev => [...prev, { message: '✅ Processing complete', type: 'success', timestamp: new Date().toLocaleTimeString() }]);
       
-      // Complete stages sequentially to ensure proper visual flow
+      // Complete categorization first
       setWorkflowStages(prev => ({ ...prev, categorization: 'completed' }));
       setStageProgress(prev => ({ ...prev, categorization: 100 }));
       
-      // Wait for categorization to visually complete, then mark complete stage
-      setTimeout(() => {
-        setWorkflowStages(prev => ({ ...prev, complete: 'completed' }));
-        setStageProgress(prev => ({ ...prev, complete: 100 }));
-      }, 500);
+      // Use requestAnimationFrame to ensure categorization renders before complete starts
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          setWorkflowStages(prev => ({ ...prev, complete: 'in-progress' }));
+          setStageProgress(prev => ({ ...prev, complete: 0 }));
+          
+          // Animate complete to 100%
+          requestAnimationFrame(() => {
+            requestAnimationFrame(() => {
+              setWorkflowStages(prev => ({ ...prev, complete: 'completed' }));
+              setStageProgress(prev => ({ ...prev, complete: 100 }));
+            });
+          });
+        });
+      });
       
       clearInterval(timerInterval);
       
