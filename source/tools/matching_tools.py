@@ -31,13 +31,13 @@ def amount_verifier(data: str) -> str:
         
         # Get verification rules from DynamoDB
         verification_rules = get_reference_data('tpd-config', 'amount_verification_rules')
-        if not verification_rules:
+        if not verification_rules or 'retailer_limits' not in verification_rules:
             return json.dumps({"error": "Amount verification rules configuration not found"}, indent=2)
         
         # Extract financial data
         actual_deduction = Decimal(str(parsed_data.get('total_deduction_amount', 0)))
         units_sold = int(parsed_data.get('units_sold', 0))
-        deal_sheet_id = parsed_data.get('deal_sheet_id')
+        deal_sheet_id = parsed_data.get('deal_sheet_reference') or parsed_data.get('deal_sheet_id')
         
         # Get campaign data for comparison
         campaign_data = {}
