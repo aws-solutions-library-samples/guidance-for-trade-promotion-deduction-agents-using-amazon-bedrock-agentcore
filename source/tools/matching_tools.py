@@ -4,6 +4,10 @@ from strands import tool
 import uuid
 from datetime import datetime
 from decimal import Decimal
+import logging
+
+logger = logging.getLogger(__name__)
+logger.setLevel(logging.INFO)
 
 def get_reference_data(table_name: str, key: str):
     """Helper function to retrieve reference data from DynamoDB"""
@@ -13,12 +17,12 @@ def get_reference_data(table_name: str, key: str):
         response = table.get_item(Key={'config_key': key})
         item = response.get('Item', {})
         config_value = item.get('config_value', {})
-        print(f"✓ get_reference_data: key={key}, found={bool(item)}, type={type(config_value).__name__}, keys={list(config_value.keys()) if isinstance(config_value, dict) else 'N/A'}")
+        logger.info(f"✓ get_reference_data: key={key}, found={bool(item)}, type={type(config_value).__name__}, keys={list(config_value.keys()) if isinstance(config_value, dict) else 'N/A'}")
         return config_value
     except Exception as e:
-        print(f"✗ get_reference_data ERROR: key={key}, error={str(e)}")
+        logger.error(f"✗ get_reference_data ERROR: key={key}, error={str(e)}")
         import traceback
-        traceback.print_exc()
+        logger.error(traceback.format_exc())
         return {}
 
 @tool
