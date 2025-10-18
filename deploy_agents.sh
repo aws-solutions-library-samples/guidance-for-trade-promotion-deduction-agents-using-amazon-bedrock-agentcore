@@ -6,6 +6,12 @@ set -e
 echo "🚀 Deploying Trade Promotion Deduction Agents to AWS AgentCore"
 echo "================================================================"
 
+# Update DynamoDB config table
+echo ""
+echo "📝 Updating DynamoDB configuration..."
+python3 update_config_table.py
+echo "✅ Configuration updated"
+
 cd source
 
 # Deploy Orchestrator Agent
