@@ -21,7 +21,7 @@ agents:
     bedrock_agentcore:
       agent_id: orchestrator_agentcore-Cxk3Kn5sS3
       agent_arn: arn:aws:bedrock-agentcore:us-east-1:782267171941:runtime/orchestrator_agentcore-Cxk3Kn5sS3
-      agent_session_id: 7638af9b-782f-4d3c-a626-1b1f1f2b5b88
+      agent_session_id: 988e1895-c4bf-44ed-9487-b2faa4591510
     codebuild:
       project_name: bedrock-agentcore-orchestrator_agentcore-builder
       execution_role: arn:aws:iam::782267171941:role/AmazonBedrockAgentCoreSDKCodeBuild-us-east-1-0ef33297d1

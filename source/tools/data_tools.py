@@ -589,7 +589,7 @@ def _merge_document_data(deduction_record: Dict, extracted_data: Dict, doc_type:
     # Merge common fields from all documents
     common_fields = [
         'retailer_name', 'manufacturer_name', 'promotion_name', 'promotion_type', 
-        'promotion_period', 'product_sku', 'units_sold', 'total_deduction_amount'
+        'promotion_period', 'product_sku', 'units_sold', 'total_deduction_amount', 'deal_sheet_id'
     ]
     
     for field in common_fields:
