@@ -804,3 +804,135 @@ body {
 .agent-logs .log-entry .message {
   color: #f3f4f6;
 }
+
+/* Matching Details Panel */
+.matching-details-panel {
+  margin-top: 1.5rem;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.matching-details-panel .details-header {
+  padding: 1rem;
+  background: #f9fafb;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 500;
+  color: #374151;
+  transition: background 0.2s ease;
+}
+
+.matching-details-panel .details-header:hover {
+  background: #f3f4f6;
+}
+
+.matching-details-panel .details-content {
+  padding: 1.5rem;
+  background: white;
+}
+
+.match-breakdown {
+  display: grid;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.match-item {
+  padding: 1rem;
+  border: 1px solid #e5e7eb;
+  border-radius: 6px;
+  background: #fafafa;
+}
+
+.match-header {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 0.5rem;
+}
+
+.match-icon {
+  font-size: 1.25rem;
+}
+
+.match-title {
+  font-weight: 500;
+  color: #111827;
+  flex: 1;
+}
+
+.match-badge {
+  padding: 0.25rem 0.75rem;
+  border-radius: 12px;
+  font-size: 0.75rem;
+  font-weight: 500;
+  text-transform: uppercase;
+}
+
+.match-badge.found {
+  background: #d1fae5;
+  color: #065f46;
+}
+
+.match-badge.variance_high {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.match-badge.variance_low {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.match-confidence {
+  color: #6b7280;
+  font-size: 0.875rem;
+  margin-left: 2rem;
+}
+
+.validation-summary {
+  padding-top: 1.5rem;
+  border-top: 1px solid #e5e7eb;
+}
+
+.validation-summary h4 {
+  color: #111827;
+  font-size: 1rem;
+  margin-bottom: 1rem;
+}
+
+.validation-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.validation-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.validation-label {
+  color: #6b7280;
+  font-size: 0.875rem;
+}
+
+.validation-value {
+  color: #111827;
+  font-weight: 500;
+}
+
+.validation-reason {
+  padding: 1rem;
+  background: #fef3c7;
+  border-left: 3px solid #f59e0b;
+  border-radius: 4px;
+  color: #78350f;
+  font-size: 0.875rem;
+  line-height: 1.5;
+}

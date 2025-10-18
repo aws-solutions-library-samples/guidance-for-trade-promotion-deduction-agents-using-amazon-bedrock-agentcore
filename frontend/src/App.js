@@ -24,6 +24,8 @@ function App() {
     confidence: 0,
     decision: 'PENDING'
   });
+  const [matchingDetails, setMatchingDetails] = useState(null);
+  const [showMatchingDetails, setShowMatchingDetails] = useState(false);
   const [workflowStages, setWorkflowStages] = useState({
     data: 'pending',
     matching: 'pending',
@@ -101,10 +103,22 @@ function App() {
         
         if (data.matching_results) {
           const mr = data.matching_results;
+          const threeWay = mr.three_way_match?.overall_match || {};
+          const finalDecision = mr.final_decision || {};
+          
           setMatchingResults({
-            status: mr.overall_match_status || mr.status || 'UNKNOWN',
-            confidence: mr.confidence || 0,
-            decision: mr.final_decision || mr.decision || 'PENDING'
+            status: threeWay.status || 'UNKNOWN',
+            confidence: parseFloat(threeWay.confidence) || 0,
+            decision: finalDecision.status || 'PENDING'
+          });
+          
+          setMatchingDetails({
+            agreementMatch: mr.three_way_match?.agreement_match || {},
+            salesMatch: mr.three_way_match?.sales_match || {},
+            deductionMatch: mr.three_way_match?.deduction_match || {},
+            validationDetails: mr.three_way_match?.validation_details || {},
+            amountVerification: mr.amount_verification || {},
+            finalDecision: finalDecision
           });
         }
       }
@@ -223,10 +237,22 @@ function App() {
                 // Extract matching results from DynamoDB data
                 if (data.matching_results) {
                   const mr = data.matching_results;
+                  const threeWay = mr.three_way_match?.overall_match || {};
+                  const finalDecision = mr.final_decision || {};
+                  
                   setMatchingResults({
-                    status: mr.overall_match_status || mr.status || 'UNKNOWN',
-                    confidence: mr.confidence || 0,
-                    decision: mr.final_decision || mr.decision || 'PENDING'
+                    status: threeWay.status || 'UNKNOWN',
+                    confidence: parseFloat(threeWay.confidence) || 0,
+                    decision: finalDecision.status || 'PENDING'
+                  });
+                  
+                  setMatchingDetails({
+                    agreementMatch: mr.three_way_match?.agreement_match || {},
+                    salesMatch: mr.three_way_match?.sales_match || {},
+                    deductionMatch: mr.three_way_match?.deduction_match || {},
+                    validationDetails: mr.three_way_match?.validation_details || {},
+                    amountVerification: mr.amount_verification || {},
+                    finalDecision: finalDecision
                   });
                 }
               } else {
@@ -579,6 +605,86 @@ function App() {
                 </div>
               </div>
             </div>
+
+            {matchingDetails && (
+              <div className="matching-details-panel">
+                <div 
+                  className="details-header"
+                  onClick={() => setShowMatchingDetails(!showMatchingDetails)}
+                >
+                  <span className="expand-icon">{showMatchingDetails ? '▼' : '▶'}</span>
+                  <span>Detailed Breakdown</span>
+                </div>
+                
+                {showMatchingDetails && (
+                  <div className="details-content">
+                    <div className="match-breakdown">
+                      <div className="match-item">
+                        <div className="match-header">
+                          <span className="match-icon">📋</span>
+                          <span className="match-title">Agreement Match</span>
+                          <span className={`match-badge ${matchingDetails.agreementMatch.status}`}>
+                            {matchingDetails.agreementMatch.status}
+                          </span>
+                        </div>
+                        <div className="match-confidence">
+                          Confidence: {matchingDetails.agreementMatch.confidence}%
+                        </div>
+                      </div>
+
+                      <div className="match-item">
+                        <div className="match-header">
+                          <span className="match-icon">💰</span>
+                          <span className="match-title">Sales Match</span>
+                          <span className={`match-badge ${matchingDetails.salesMatch.status}`}>
+                            {matchingDetails.salesMatch.status}
+                          </span>
+                        </div>
+                        <div className="match-confidence">
+                          Confidence: {matchingDetails.salesMatch.confidence}%
+                        </div>
+                      </div>
+
+                      <div className="match-item">
+                        <div className="match-header">
+                          <span className="match-icon">🧾</span>
+                          <span className="match-title">Deduction Match</span>
+                          <span className={`match-badge ${matchingDetails.deductionMatch.status}`}>
+                            {matchingDetails.deductionMatch.status}
+                          </span>
+                        </div>
+                        <div className="match-confidence">
+                          Confidence: {matchingDetails.deductionMatch.confidence}%
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="validation-summary">
+                      <h4>Final Decision</h4>
+                      <div className="validation-grid">
+                        <div className="validation-item">
+                          <span className="validation-label">Criteria Passed</span>
+                          <span className="validation-value">{matchingDetails.finalDecision.criteria_passed}</span>
+                        </div>
+                        <div className="validation-item">
+                          <span className="validation-label">Requires Review</span>
+                          <span className="validation-value">{matchingDetails.finalDecision.requires_review ? 'Yes' : 'No'}</span>
+                        </div>
+                        <div className="validation-item">
+                          <span className="validation-label">Confidence Level</span>
+                          <span className="validation-value">{matchingDetails.finalDecision.confidence_level}</span>
+                        </div>
+                      </div>
+                      {matchingDetails.finalDecision.reason && (
+                        <div className="validation-reason">
+                          <strong>Reason:</strong> {matchingDetails.finalDecision.reason}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         )}
 
