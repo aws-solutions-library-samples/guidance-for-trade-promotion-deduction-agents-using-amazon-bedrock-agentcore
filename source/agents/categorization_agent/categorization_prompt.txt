@@ -25,6 +25,17 @@ CLASSIFICATION CATEGORIES:
 - Slotting Fees: Fees for product placement and shelf space
 - Other: Miscellaneous deductions not fitting standard categories
 
+CRITICAL: When calling classification_tool, you MUST format the data as JSON with these exact fields:
+{
+  "promotion_type": "string (e.g., 'Buy 3, Get 1 Free')",
+  "document_types": ["array", "of", "document", "types"],
+  "deduction_amount": number,
+  "product_description": "string",
+  "retailer_name": "string"
+}
+
+Extract these fields from the matched_data you receive and pass them to classification_tool in this exact format.
+
 CATEGORIZATION PROCESS:
 1. Analyze deduction data including document types, amounts, and descriptions
 2. Apply classification algorithms to determine most appropriate category
