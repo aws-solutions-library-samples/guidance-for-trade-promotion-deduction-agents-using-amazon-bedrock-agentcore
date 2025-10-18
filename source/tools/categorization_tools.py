@@ -105,7 +105,7 @@ def classification_tool(data: str) -> str:
         
         return json.dumps(classification_result, indent=2)
     except Exception as e:
-        return json.dumps({"error": str(e, indent=2)})
+        return json.dumps({"error": str(e)}, indent=2)
 
 @tool
 def category_mapper(classification_data: str) -> str:
@@ -136,7 +136,7 @@ def category_mapper(classification_data: str) -> str:
         
         return json.dumps(category_mapping, indent=2)
     except Exception as e:
-        return json.dumps({"error": str(e, indent=2)})
+        return json.dumps({"error": str(e)}, indent=2)
 
 @tool
 def categorization_confidence_scorer(categorization_data: str) -> str:
