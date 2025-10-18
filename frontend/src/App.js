@@ -420,8 +420,7 @@ function App() {
     return (
       <div className="App">
         <header className="App-header">
-          <h1>Trade Promotion Deduction Agent</h1>
-          <p>Powered by Amazon Bedrock AgentCore</p>
+          <h1>Trade Promotion Deduction Agent <span style={{fontSize: '0.5em', fontWeight: 'normal', color: '#888'}}>Powered by Amazon Bedrock AgentCore</span></h1>
         </header>
         <div className="container" style={{maxWidth: '400px', margin: '50px auto'}}>
           <h2>Sign In</h2>
@@ -451,8 +450,7 @@ function App() {
   return (
     <div className="App">
       <header className="App-header">
-        <h1>Trade Promotion Deduction Agent</h1>
-        <p>Powered by Amazon Bedrock AgentCore</p>
+        <h1>Trade Promotion Deduction Agent <span style={{fontSize: '0.5em', fontWeight: 'normal', color: '#888'}}>Powered by Amazon Bedrock AgentCore</span></h1>
         <button onClick={signOut} style={{position: 'absolute', right: '20px', top: '20px'}}>Sign Out</button>
       </header>
 
