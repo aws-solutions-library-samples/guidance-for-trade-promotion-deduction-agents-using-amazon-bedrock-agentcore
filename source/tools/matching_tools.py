@@ -32,7 +32,9 @@ def amount_verifier(data: str) -> str:
         
         # Get verification rules from DynamoDB
         verification_rules = get_reference_data('tpd-config', 'amount_verification_rules')
+        print(f"DEBUG amount_verifier: verification_rules type={type(verification_rules)}, keys={list(verification_rules.keys()) if isinstance(verification_rules, dict) else 'not dict'}")
         if not verification_rules or 'retailer_limits' not in verification_rules:
+            print(f"DEBUG amount_verifier: FAILED - verification_rules={verification_rules}")
             return json.dumps({"error": "Amount verification rules configuration not found"}, indent=2)
         
         # Extract financial data
