@@ -397,7 +397,20 @@ function App() {
 
       setLogs(prev => [...prev, { message: '✅ Processing complete', type: 'success', timestamp: new Date().toLocaleTimeString() }]);
       setWorkflowStages({ data: 'completed', matching: 'completed', categorization: 'completed', complete: 'completed' });
-      setStageProgress({ data: 100, matching: 100, categorization: 100, complete: 100 });
+      
+      // Ensure categorization completes before complete stage
+      setStageProgress(prev => ({ 
+        data: 100, 
+        matching: 100, 
+        categorization: 100, 
+        complete: 0 
+      }));
+      
+      // Animate complete stage after a brief delay
+      setTimeout(() => {
+        setStageProgress(prev => ({ ...prev, complete: 100 }));
+      }, 300);
+      
       clearInterval(timerInterval);
       
       // Reload from DynamoDB to get matching results
