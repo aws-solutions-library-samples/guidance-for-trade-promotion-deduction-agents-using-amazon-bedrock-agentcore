@@ -638,13 +638,21 @@ def _merge_document_data(deduction_record: Dict, extracted_data: Dict, doc_type:
             deduction_record['products'][0]['total'] = free_units * unit_cost
     
     elif doc_type == "billback":
+        # Use deduction_reference if available, otherwise fall back to invoice_number
+        deduction_ref = extracted_data.get('deduction_reference') or extracted_data.get('invoice_number', "")
+        if deduction_ref:
+            deduction_record['deduction_reference'] = deduction_ref
+        
         doc_id = extracted_data.get('invoice_number', "")
         if doc_id:
-            deduction_record['deduction_reference'] = doc_id
             deduction_record['supporting_documents'].append({
                 "id": doc_id,
                 "type": "Billback Invoice"
             })
+        
+        # Extract deal sheet reference from billback
+        if 'deal_sheet_id' in extracted_data and extracted_data['deal_sheet_id']:
+            deduction_record['deal_sheet_id'] = extracted_data['deal_sheet_id']
     
     elif doc_type == "purchase_order":
         doc_id = extracted_data.get('purchase_order_number', "")
