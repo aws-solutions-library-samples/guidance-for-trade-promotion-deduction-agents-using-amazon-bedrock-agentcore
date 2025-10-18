@@ -26,6 +26,7 @@ function App() {
   });
   const [matchingDetails, setMatchingDetails] = useState(null);
   const [showMatchingDetails, setShowMatchingDetails] = useState(false);
+  const [recommendations, setRecommendations] = useState([]);
   const [workflowStages, setWorkflowStages] = useState({
     data: 'pending',
     matching: 'pending',
@@ -146,6 +147,7 @@ function App() {
     setLogs([]);
     setStreamingText('');
     setCurrentAgent('orchestrator');
+    setRecommendations([]);
     setWorkflowStages({ data: 'pending', matching: 'pending', categorization: 'pending', complete: 'pending' });
     setStageProgress({ data: 0, matching: 0, categorization: 0, complete: 0 });
     setLiveMetrics({ documentsProcessed: 0, totalDocuments: 0, currentConfidence: 0, processingTime: 0 });
@@ -292,6 +294,18 @@ function App() {
           // Skip JSON logs
           if (logMessage.startsWith('{') || logMessage.startsWith('2025-')) return;
           if (!logMessage || logMessage.length < 10) return;
+          
+          // Extract recommendations
+          if (logMessage.includes('Recommendation:')) {
+            const recMatch = logMessage.match(/Recommendation:\s*(.+?)(?:\[|$)/);
+            if (recMatch) {
+              setRecommendations(prev => [...prev, {
+                text: recMatch[1].trim(),
+                timestamp: new Date(timestamp).toLocaleTimeString(),
+                type: logMessage.includes('manual') ? 'warning' : 'info'
+              }]);
+            }
+          }
           
           let agentType = null;
           let displayMessage = logMessage;
@@ -791,6 +805,25 @@ function App() {
                 )}
               </div>
             )}
+          </div>
+        )}
+
+        {recommendations.length > 0 && (
+          <div className="results-section">
+            <h3>💡 Recommendations</h3>
+            <div className="recommendations-list">
+              {recommendations.map((rec, idx) => (
+                <div key={idx} className={`recommendation-card ${rec.type}`}>
+                  <div className="recommendation-icon">
+                    {rec.type === 'warning' ? '⚠️' : 'ℹ️'}
+                  </div>
+                  <div className="recommendation-content">
+                    <div className="recommendation-text">{rec.text}</div>
+                    <div className="recommendation-time">{rec.timestamp}</div>
+                  </div>
+                </div>
+              ))}
+            </div>
           </div>
         )}
 

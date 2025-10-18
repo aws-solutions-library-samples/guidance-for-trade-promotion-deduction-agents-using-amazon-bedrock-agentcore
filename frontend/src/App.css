@@ -978,3 +978,57 @@ body::before {
   0% { transform: scale(1.2); }
   100% { transform: scale(1); }
 }
+
+/* Recommendations Section */
+.recommendations-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.recommendation-card {
+  display: flex;
+  gap: 1rem;
+  padding: 1.5rem;
+  background: rgba(15, 20, 25, 0.6);
+  border-left: 4px solid #FF9900;
+  border-radius: 8px;
+  transition: all 0.3s ease;
+}
+
+.recommendation-card.warning {
+  border-left-color: #fbbf24;
+  background: linear-gradient(135deg, rgba(251, 191, 36, 0.1) 0%, rgba(15, 20, 25, 0.6) 100%);
+}
+
+.recommendation-card.info {
+  border-left-color: #3b82f6;
+  background: linear-gradient(135deg, rgba(59, 130, 246, 0.1) 0%, rgba(15, 20, 25, 0.6) 100%);
+}
+
+.recommendation-card:hover {
+  transform: translateX(4px);
+  box-shadow: 0 4px 12px rgba(255, 153, 0, 0.2);
+}
+
+.recommendation-icon {
+  font-size: 2rem;
+  flex-shrink: 0;
+}
+
+.recommendation-content {
+  flex: 1;
+}
+
+.recommendation-text {
+  color: #e5e7eb;
+  font-size: 1rem;
+  line-height: 1.6;
+  margin-bottom: 0.5rem;
+}
+
+.recommendation-time {
+  color: #9ca3af;
+  font-size: 0.875rem;
+  font-family: 'Courier New', monospace;
+}
