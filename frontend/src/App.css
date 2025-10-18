@@ -393,10 +393,23 @@ body::before {
   font-size: 1.25rem;
 }
 
+.tab-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  align-items: flex-start;
+}
+
 .tab-label {
   color: #e5e7eb;
   font-size: 0.875rem;
   font-weight: 500;
+}
+
+.tab-subtitle {
+  color: #9ca3af;
+  font-size: 0.7rem;
+  font-weight: 400;
 }
 
 .tab-badge {

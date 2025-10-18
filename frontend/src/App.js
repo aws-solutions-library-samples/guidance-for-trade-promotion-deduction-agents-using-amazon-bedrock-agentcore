@@ -594,10 +594,10 @@ function App() {
           <div className="log-tabs">
             {['orchestrator', 'data', 'matching', 'categorization'].map(agent => {
               const agentConfig = {
-                orchestrator: { icon: '🤖', label: 'Orchestrator', color: 'blue' },
-                data: { icon: '📊', label: 'Data Agent', color: 'green' },
-                matching: { icon: '🔍', label: 'Matching Agent', color: 'purple' },
-                categorization: { icon: '🏷️', label: 'Categorization Agent', color: 'orange' }
+                orchestrator: { icon: '🤖', label: 'Orchestrator', subtitle: 'Workflow coordinator', color: 'blue' },
+                data: { icon: '📊', label: 'Data Agent', subtitle: 'Document extraction', color: 'green' },
+                matching: { icon: '🔍', label: 'Matching Agent', subtitle: 'Three-way validation', color: 'purple' },
+                categorization: { icon: '🏷️', label: 'Categorization Agent', subtitle: 'Deduction classification', color: 'orange' }
               }[agent];
               
               const logs = agentLogs[agent];
@@ -610,7 +610,10 @@ function App() {
                   onClick={() => setActiveTab(agent)}
                 >
                   <span className="tab-icon">{agentConfig.icon}</span>
-                  <span className="tab-label">{agentConfig.label}</span>
+                  <div className="tab-text">
+                    <span className="tab-label">{agentConfig.label}</span>
+                    <span className="tab-subtitle">{agentConfig.subtitle}</span>
+                  </div>
                   <span className="tab-badge">{logs.length}</span>
                 </div>
               );
