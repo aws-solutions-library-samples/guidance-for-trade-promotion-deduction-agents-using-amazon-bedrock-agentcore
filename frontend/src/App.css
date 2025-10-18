@@ -1273,3 +1273,51 @@ body::before {
   line-height: 1.6;
   padding-left: 0.5rem;
 }
+
+/* Page Navigation */
+.page-navigation {
+  display: flex;
+  gap: 1rem;
+  margin: 2rem 0;
+  padding: 1rem;
+  background: rgba(15, 20, 25, 0.4);
+  border-radius: 12px;
+  border: 1px solid rgba(75, 85, 99, 0.3);
+}
+
+.page-tab {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 1rem;
+  background: rgba(15, 20, 25, 0.6);
+  border: 2px solid rgba(75, 85, 99, 0.3);
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  color: #9ca3af;
+}
+
+.page-tab:hover {
+  border-color: rgba(255, 153, 0, 0.5);
+  transform: translateY(-2px);
+  background: rgba(15, 20, 25, 0.8);
+}
+
+.page-tab.active {
+  border-color: #FF9900;
+  background: linear-gradient(135deg, rgba(255, 153, 0, 0.15) 0%, rgba(15, 20, 25, 0.8) 100%);
+  color: #ffffff;
+  box-shadow: 0 0 20px rgba(255, 153, 0, 0.3);
+}
+
+.page-icon {
+  font-size: 1.5rem;
+}
+
+.page-label {
+  font-size: 0.875rem;
+  font-weight: 500;
+}

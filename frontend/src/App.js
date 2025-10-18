@@ -75,6 +75,7 @@ function App() {
     categorization: []
   });
   const [activeTab, setActiveTab] = useState('orchestrator');
+  const [activePage, setActivePage] = useState(1);
   const [expandedAgents, setExpandedAgents] = useState({
     orchestrator: true,
     data: true,
@@ -575,6 +576,38 @@ function App() {
           </div>
         )}
 
+        <div className="page-navigation">
+          <button 
+            className={`page-tab ${activePage === 1 ? 'active' : ''}`}
+            onClick={() => setActivePage(1)}
+          >
+            <span className="page-icon">📊</span>
+            <span className="page-label">Overview</span>
+          </button>
+          <button 
+            className={`page-tab ${activePage === 2 ? 'active' : ''}`}
+            onClick={() => setActivePage(2)}
+          >
+            <span className="page-icon">📝</span>
+            <span className="page-label">Processing Logs</span>
+          </button>
+          <button 
+            className={`page-tab ${activePage === 3 ? 'active' : ''}`}
+            onClick={() => setActivePage(3)}
+          >
+            <span className="page-icon">📋</span>
+            <span className="page-label">Results & Analysis</span>
+          </button>
+          <button 
+            className={`page-tab ${activePage === 4 ? 'active' : ''}`}
+            onClick={() => setActivePage(4)}
+          >
+            <span className="page-icon">🎯</span>
+            <span className="page-label">Final Decision</span>
+          </button>
+        </div>
+
+        {activePage === 2 && (
         <div className="logs-section">
           <h3>Processing Logs</h3>
           
@@ -623,8 +656,9 @@ function App() {
           </div>
           <div ref={logsEndRef} />
         </div>
+        )}
 
-        {results && (
+        {activePage === 3 && results && (
           <div className="results-section">
             <h3>📊 Processing Results</h3>
             
@@ -720,7 +754,7 @@ function App() {
           </div>
         )}
 
-        {matchingResults && (
+        {activePage === 3 && matchingResults && (
           <div className="results-section">
             <h3>🔍 Matching Analysis</h3>
             <div className="results-summary">
@@ -831,7 +865,7 @@ function App() {
           </div>
         )}
 
-        {matchingDetails && matchingDetails.finalDecision && (
+        {activePage === 4 && matchingDetails && matchingDetails.finalDecision && (
           <div className="results-section final-decision-section">
             <h3>🎯 Final Decision</h3>
             
