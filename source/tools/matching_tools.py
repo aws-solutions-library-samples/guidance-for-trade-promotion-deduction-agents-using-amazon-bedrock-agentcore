@@ -11,9 +11,14 @@ def get_reference_data(table_name: str, key: str):
         dynamodb = boto3.resource('dynamodb', region_name='us-east-1')
         table = dynamodb.Table(table_name)
         response = table.get_item(Key={'config_key': key})
-        return response.get('Item', {}).get('config_value', {})
+        item = response.get('Item', {})
+        config_value = item.get('config_value', {})
+        print(f"✓ get_reference_data: key={key}, found={bool(item)}, type={type(config_value).__name__}, keys={list(config_value.keys()) if isinstance(config_value, dict) else 'N/A'}")
+        return config_value
     except Exception as e:
-        print(f"ERROR get_reference_data: {str(e)}")
+        print(f"✗ get_reference_data ERROR: key={key}, error={str(e)}")
+        import traceback
+        traceback.print_exc()
         return {}
 
 @tool

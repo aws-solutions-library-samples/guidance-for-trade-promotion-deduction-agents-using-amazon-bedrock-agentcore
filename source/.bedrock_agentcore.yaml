@@ -1,4 +1,4 @@
-default_agent: categorization_agent_agentcore
+default_agent: matching_agent_agentcore
 agents:
   orchestrator_agentcore:
     name: orchestrator_agentcore
@@ -21,7 +21,7 @@ agents:
     bedrock_agentcore:
       agent_id: orchestrator_agentcore-Cxk3Kn5sS3
       agent_arn: arn:aws:bedrock-agentcore:us-east-1:782267171941:runtime/orchestrator_agentcore-Cxk3Kn5sS3
-      agent_session_id: null
+      agent_session_id: 848a626c-cf30-422f-b599-bfca9d943450
     codebuild:
       project_name: bedrock-agentcore-orchestrator_agentcore-builder
       execution_role: arn:aws:iam::782267171941:role/AmazonBedrockAgentCoreSDKCodeBuild-us-east-1-0ef33297d1
@@ -131,9 +131,9 @@ agents:
       agent_arn: arn:aws:bedrock-agentcore:us-east-1:782267171941:runtime/categorization_agent_agentcore-trWcYeHEzN
       agent_session_id: null
     codebuild:
-      project_name: null
-      execution_role: null
-      source_bucket: null
+      project_name: bedrock-agentcore-categorization_agent_agentcore-builder
+      execution_role: arn:aws:iam::782267171941:role/AmazonBedrockAgentCoreSDKCodeBuild-us-east-1-4e8c0eb730
+      source_bucket: bedrock-agentcore-codebuild-sources-782267171941-us-east-1
     memory:
       mode: STM_ONLY
       memory_id: categorization_agent_agentcore_mem-fG1JD7BQy4
