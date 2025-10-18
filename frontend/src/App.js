@@ -13,7 +13,30 @@ function App() {
   const [user, setUser] = useState(null);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [s3Uri, setS3Uri] = useState('s3://trade-promotion-deductions-782267171941-us-east-1/deduction_document_packages/anyretailer_inc/');
+  const [selectedScenario, setSelectedScenario] = useState('anyretailer');
+  const scenarios = {
+    anyretailer: {
+      name: 'AnyRetailer Inc (Original)',
+      path: 's3://trade-promotion-deductions-782267171941-us-east-1/deduction_document_packages/anyretailer_inc/',
+      description: 'Original test case with moderate variance'
+    },
+    scenario1: {
+      name: 'Scenario 1: Perfect Match',
+      path: 's3://trade-promotion-deductions-782267171941-us-east-1/deduction_document_packages/scenario1_perfect_match/',
+      description: 'Auto-approval path - all criteria met, 88% confidence'
+    },
+    scenario2: {
+      name: 'Scenario 2: High Variance',
+      path: 's3://trade-promotion-deductions-782267171941-us-east-1/deduction_document_packages/scenario2_high_variance/',
+      description: 'Manual review required - 25% sales variance'
+    },
+    scenario3: {
+      name: 'Scenario 3: Missing Agreement',
+      path: 's3://trade-promotion-deductions-782267171941-us-east-1/deduction_document_packages/scenario3_missing_agreement/',
+      description: 'Rejection path - no promotion agreement found'
+    }
+  };
+  const [s3Uri, setS3Uri] = useState(scenarios.anyretailer.path);
   const [processing, setProcessing] = useState(false);
   const [logs, setLogs] = useState([]);
   const [currentAgent, setCurrentAgent] = useState(null);
@@ -352,12 +375,18 @@ function App() {
                      logMessage.startsWith('📄') || logMessage.startsWith('🔍') || logMessage.startsWith('🏷️') ||
                      logMessage.startsWith('⏳') || logMessage.startsWith('📍') || logMessage.startsWith('🎉')) {
             agentType = 'orchestrator';
-          } else if (logMessage.includes('Delegating') || logMessage.includes('complete') || 
-                     logMessage.includes('workflow') || logMessage.includes('Starting')) {
+          } else if (logMessage.includes('Delegating') || logMessage.includes('workflow') || 
+                     logMessage.includes('Starting') || logMessage.match(/^\d+\./)) {
+            agentType = 'orchestrator';
+          } else if (logMessage.startsWith('Step ') || logMessage.startsWith('Tool #')) {
+            // These are agent reasoning steps - assign to current agent
+            agentType = currentAgent || 'orchestrator';
+          } else {
+            // Default untagged messages to orchestrator
             agentType = 'orchestrator';
           }
           
-          // Skip if no agent type detected
+          // Skip if no agent type detected (this should rarely happen now)
           if (!agentType) return;
           
           const logEntry = { 
@@ -433,13 +462,22 @@ function App() {
 
       <div className="container">
         <div className="input-section">
-          <label>S3 Document Package URI:</label>
-          <input
-            type="text"
-            value={s3Uri}
-            onChange={(e) => setS3Uri(e.target.value)}
-            disabled={processing}
-          />
+          <label>Select Test Scenario:</label>
+          <div className="scenario-selector">
+            {Object.entries(scenarios).map(([key, scenario]) => (
+              <div 
+                key={key}
+                className={`scenario-card ${selectedScenario === key ? 'selected' : ''}`}
+                onClick={() => {
+                  setSelectedScenario(key);
+                  setS3Uri(scenario.path);
+                }}
+              >
+                <div className="scenario-name">{scenario.name}</div>
+                <div className="scenario-description">{scenario.description}</div>
+              </div>
+            ))}
+          </div>
           <button onClick={processDeductions} disabled={processing || !s3Uri}>
             {processing ? 'Processing...' : 'Process Deductions'}
           </button>

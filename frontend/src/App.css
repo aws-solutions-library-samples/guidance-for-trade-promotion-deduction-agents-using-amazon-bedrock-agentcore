@@ -1032,3 +1032,45 @@ body::before {
   font-size: 0.875rem;
   font-family: 'Courier New', monospace;
 }
+
+/* Scenario Selector */
+.scenario-selector {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.scenario-card {
+  padding: 1.25rem;
+  background: rgba(15, 20, 25, 0.6);
+  border: 2px solid rgba(75, 85, 99, 0.3);
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.scenario-card:hover {
+  border-color: rgba(255, 153, 0, 0.5);
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(255, 153, 0, 0.2);
+}
+
+.scenario-card.selected {
+  border-color: #FF9900;
+  background: linear-gradient(135deg, rgba(255, 153, 0, 0.15) 0%, rgba(15, 20, 25, 0.6) 100%);
+  box-shadow: 0 0 20px rgba(255, 153, 0, 0.3);
+}
+
+.scenario-name {
+  color: #ffffff;
+  font-size: 1rem;
+  font-weight: 600;
+  margin-bottom: 0.5rem;
+}
+
+.scenario-description {
+  color: #9ca3af;
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
