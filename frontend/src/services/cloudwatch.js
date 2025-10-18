@@ -4,7 +4,7 @@ import { fromCognitoIdentityPool } from "@aws-sdk/credential-providers";
 const REGION = 'us-east-1';
 const USER_POOL_ID = 'us-east-1_91mGa0Heo';
 const IDENTITY_POOL_ID = 'us-east-1:71d94ec2-ef57-4206-81de-eabcf54a92f5';
-const LOG_GROUP = '/aws/bedrock-agentcore/runtimes/orchestrator_agentcore-Cxk3Kn5sS3-DEFAULT';
+const LOG_GROUP = '/aws/bedrock-agentcore/runtimes/orchestrator_agentcore-I0g6Ge8xM5-DEFAULT';
 
 export const pollCloudWatchLogs = async (cognitoUser, onLogEntry, startTime) => {
   return new Promise((resolve, reject) => {

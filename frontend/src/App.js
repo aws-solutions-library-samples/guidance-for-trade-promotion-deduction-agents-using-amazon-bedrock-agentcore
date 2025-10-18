@@ -936,20 +936,20 @@ function App() {
                   <span className="check-status">{matchingResults?.status?.replace(/_/g, ' ') || 'N/A'}</span>
                 </div>
                 
-                <div className={`check-item ${matchingDetails.amountVerification?.status === 'verified' ? 'passed' : 'failed'}`}>
-                  <span className="check-icon">{matchingDetails.amountVerification?.status === 'verified' ? '✓' : '✗'}</span>
+                <div className={`check-item ${matchingDetails.amountVerification?.verification_status === 'approved' ? 'passed' : 'failed'}`}>
+                  <span className="check-icon">{matchingDetails.amountVerification?.verification_status === 'approved' ? '✓' : '✗'}</span>
                   <span className="check-label">Amount Verification</span>
-                  <span className="check-status">{matchingDetails.amountVerification?.status || 'N/A'}</span>
+                  <span className="check-status">{matchingDetails.amountVerification?.verification_status || 'N/A'}</span>
                 </div>
                 
-                <div className={`check-item ${matchingDetails.agreementMatch?.status === 'matched' ? 'passed' : 'failed'}`}>
-                  <span className="check-icon">{matchingDetails.agreementMatch?.status === 'matched' ? '✓' : '✗'}</span>
+                <div className={`check-item ${matchingDetails.agreementMatch?.status === 'found' && matchingDetails.agreementMatch?.confidence >= 85 ? 'passed' : 'failed'}`}>
+                  <span className="check-icon">{matchingDetails.agreementMatch?.status === 'found' && matchingDetails.agreementMatch?.confidence >= 85 ? '✓' : '✗'}</span>
                   <span className="check-label">Agreement Match</span>
                   <span className="check-status">{matchingDetails.agreementMatch?.confidence || 0}% confidence</span>
                 </div>
                 
-                <div className={`check-item ${matchingDetails.salesMatch?.status === 'matched' ? 'passed' : 'failed'}`}>
-                  <span className="check-icon">{matchingDetails.salesMatch?.status === 'matched' ? '✓' : '✗'}</span>
+                <div className={`check-item ${matchingDetails.salesMatch?.confidence >= 75 ? 'passed' : 'failed'}`}>
+                  <span className="check-icon">{matchingDetails.salesMatch?.confidence >= 75 ? '✓' : '✗'}</span>
                   <span className="check-label">Sales Match</span>
                   <span className="check-status">{matchingDetails.salesMatch?.confidence || 0}% confidence</span>
                 </div>

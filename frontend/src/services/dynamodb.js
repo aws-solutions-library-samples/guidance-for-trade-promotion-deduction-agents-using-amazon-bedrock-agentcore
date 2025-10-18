@@ -27,7 +27,7 @@ export const getLatestDeduction = async (cognitoUser) => {
       try {
         const command = new ScanCommand({
           TableName: TABLE_NAME,
-          Limit: 10
+          Limit: 50
         });
 
         const response = await client.send(command);
