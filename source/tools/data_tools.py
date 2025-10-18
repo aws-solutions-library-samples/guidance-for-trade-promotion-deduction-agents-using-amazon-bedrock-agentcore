@@ -540,7 +540,7 @@ def _extract_document_data(content: str, doc_type: str) -> Dict:
         # Extract Deal Sheet Reference
         deal_sheet_match = re.search(r'\*\*Deal Sheet Reference:\*\*\s*([A-Z]+-[A-Z0-9-]+)', content, re.IGNORECASE)
         if deal_sheet_match:
-            extracted_data['deal_sheet_id'] = deal_sheet_match.group(1).strip()
+            extracted_data['deal_sheet_reference'] = deal_sheet_match.group(1).strip()
     
     elif doc_type == "purchase_order":
         # Format: PO-AR-240215-001
@@ -589,7 +589,7 @@ def _merge_document_data(deduction_record: Dict, extracted_data: Dict, doc_type:
     # Merge common fields from all documents
     common_fields = [
         'retailer_name', 'manufacturer_name', 'promotion_name', 'promotion_type', 
-        'promotion_period', 'product_sku', 'units_sold', 'total_deduction_amount', 'deal_sheet_id'
+        'promotion_period', 'product_sku', 'units_sold', 'total_deduction_amount', 'deal_sheet_reference'
     ]
     
     for field in common_fields:
@@ -649,10 +649,6 @@ def _merge_document_data(deduction_record: Dict, extracted_data: Dict, doc_type:
                 "id": doc_id,
                 "type": "Billback Invoice"
             })
-        
-        # Extract deal sheet reference from billback
-        if 'deal_sheet_id' in extracted_data and extracted_data['deal_sheet_id']:
-            deduction_record['deal_sheet_id'] = extracted_data['deal_sheet_id']
     
     elif doc_type == "purchase_order":
         doc_id = extracted_data.get('purchase_order_number', "")

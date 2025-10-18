@@ -278,7 +278,7 @@ def three_way_matcher(deduction_data: str, sales_data: str = None) -> str:
         }
         
         # Extract key identifiers for matching
-        promotion_id = parsed_deduction.get('promotion_id') or parsed_deduction.get('deal_sheet_id')
+        promotion_id = parsed_deduction.get('promotion_id') or parsed_deduction.get('deal_sheet_reference')
         product_sku = parsed_deduction.get('product_sku')
         retailer_name = parsed_deduction.get('retailer_name', '').lower()
         manufacturer_name = parsed_deduction.get('manufacturer_name', '').lower()
