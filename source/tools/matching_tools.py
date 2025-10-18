@@ -8,11 +8,15 @@ from decimal import Decimal
 def get_reference_data(table_name: str, key: str):
     """Helper function to retrieve reference data from DynamoDB"""
     try:
-        dynamodb = boto3.resource('dynamodb')
+        dynamodb = boto3.resource('dynamodb', region_name='us-east-1')
         table = dynamodb.Table(table_name)
         response = table.get_item(Key={'config_key': key})
-        return response.get('Item', {}).get('config_value', {})
-    except Exception:
+        item = response.get('Item', {})
+        config_value = item.get('config_value', {})
+        print(f"DEBUG get_reference_data: key={key}, has_item={bool(item)}, has_config={bool(config_value)}, keys={list(config_value.keys()) if isinstance(config_value, dict) else 'not dict'}")
+        return config_value
+    except Exception as e:
+        print(f"ERROR get_reference_data: {str(e)}")
         return {}
 
 @tool
