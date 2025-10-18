@@ -32,6 +32,18 @@ function App() {
     categorization: 'pending',
     complete: 'pending'
   });
+  const [stageProgress, setStageProgress] = useState({
+    data: 0,
+    matching: 0,
+    categorization: 0,
+    complete: 0
+  });
+  const [liveMetrics, setLiveMetrics] = useState({
+    documentsProcessed: 0,
+    totalDocuments: 0,
+    currentConfidence: 0,
+    processingTime: 0
+  });
   const [agentLogs, setAgentLogs] = useState({
     orchestrator: [],
     data: [],
@@ -45,6 +57,7 @@ function App() {
     categorization: true
   });
   const logsEndRef = useRef(null);
+  const startTimeRef = useRef(null);
 
   useEffect(() => {
     const currentUser = userPool.getCurrentUser();
@@ -133,7 +146,18 @@ function App() {
     setStreamingText('');
     setCurrentAgent('orchestrator');
     setWorkflowStages({ data: 'pending', matching: 'pending', categorization: 'pending', complete: 'pending' });
+    setStageProgress({ data: 0, matching: 0, categorization: 0, complete: 0 });
+    setLiveMetrics({ documentsProcessed: 0, totalDocuments: 0, currentConfidence: 0, processingTime: 0 });
     setAgentLogs({ orchestrator: [], data: [], matching: [], categorization: [] });
+    startTimeRef.current = Date.now();
+    
+    // Timer for processing time
+    const timerInterval = setInterval(() => {
+      if (startTimeRef.current) {
+        const elapsed = ((Date.now() - startTimeRef.current) / 1000).toFixed(1);
+        setLiveMetrics(prev => ({ ...prev, processingTime: parseFloat(elapsed) }));
+      }
+    }, 100);
     
     // Show empty results card immediately
     setResults({
@@ -276,16 +300,31 @@ function App() {
             agentType = 'data';
             setCurrentAgent('data');
             setWorkflowStages(prev => ({ ...prev, data: 'in-progress' }));
+            setStageProgress(prev => ({ ...prev, data: Math.min(prev.data + 15, 90) }));
             displayMessage = logMessage.replace('[DATA_AGENT]', '').trim();
+            
+            // Extract document count
+            const docMatch = logMessage.match(/(\d+)\s+document/i);
+            if (docMatch) {
+              setLiveMetrics(prev => ({ ...prev, totalDocuments: parseInt(docMatch[1]) }));
+            }
           } else if (logMessage.includes('[MATCHING_AGENT]')) {
             agentType = 'matching';
             setCurrentAgent('matching');
             setWorkflowStages(prev => ({ ...prev, data: 'completed', matching: 'in-progress' }));
+            setStageProgress(prev => ({ ...prev, data: 100, matching: Math.min(prev.matching + 20, 90) }));
             displayMessage = logMessage.replace('[MATCHING_AGENT]', '').trim();
+            
+            // Extract confidence
+            const confMatch = logMessage.match(/(\d+\.?\d*)%/);
+            if (confMatch) {
+              setLiveMetrics(prev => ({ ...prev, currentConfidence: parseFloat(confMatch[1]) }));
+            }
           } else if (logMessage.includes('[CATEGORIZATION_AGENT]')) {
             agentType = 'categorization';
             setCurrentAgent('categorization');
             setWorkflowStages(prev => ({ ...prev, matching: 'completed', categorization: 'in-progress' }));
+            setStageProgress(prev => ({ ...prev, matching: 100, categorization: Math.min(prev.categorization + 25, 90) }));
             displayMessage = logMessage.replace('[CATEGORIZATION_AGENT]', '').trim();
           } else if (logMessage.includes('[ORCHESTRATOR]')) {
             agentType = 'orchestrator';
@@ -313,12 +352,15 @@ function App() {
 
       setLogs(prev => [...prev, { message: '✅ Processing complete', type: 'success', timestamp: new Date().toLocaleTimeString() }]);
       setWorkflowStages({ data: 'completed', matching: 'completed', categorization: 'completed', complete: 'completed' });
+      setStageProgress({ data: 100, matching: 100, categorization: 100, complete: 100 });
+      clearInterval(timerInterval);
       
       // Reload from DynamoDB to get matching results
       await loadLatestDeduction();
       
     } catch (error) {
       setLogs(prev => [...prev, { message: `❌ Error: ${error.message}`, type: 'error', timestamp: new Date().toLocaleTimeString() }]);
+      clearInterval(timerInterval);
     } finally {
       setProcessing(false);
       setCurrentAgent(null);
@@ -407,29 +449,92 @@ function App() {
               {workflowStages.data === 'completed' ? '✓' : workflowStages.data === 'in-progress' ? '⏳' : '⏸'}
             </div>
             <div className="stage-label">Data Extraction</div>
+            <div className="stage-progress">
+              <div className="progress-bar">
+                <div className="progress-fill" style={{width: `${stageProgress.data}%`}}></div>
+              </div>
+              <div className="progress-text">{stageProgress.data}%</div>
+            </div>
+            {workflowStages.data === 'in-progress' && liveMetrics.totalDocuments > 0 && (
+              <div className="stage-metric">Processing {liveMetrics.totalDocuments} docs</div>
+            )}
           </div>
-          <div className="timeline-arrow">→</div>
+          <div className="timeline-arrow">
+            <div className={`flow-line ${workflowStages.data === 'completed' ? 'active' : ''}`}></div>
+          </div>
           <div className={`timeline-stage ${workflowStages.matching}`}>
             <div className="stage-icon">
               {workflowStages.matching === 'completed' ? '✓' : workflowStages.matching === 'in-progress' ? '⏳' : '⏸'}
             </div>
             <div className="stage-label">Matching Analysis</div>
+            <div className="stage-progress">
+              <div className="progress-bar">
+                <div className="progress-fill" style={{width: `${stageProgress.matching}%`}}></div>
+              </div>
+              <div className="progress-text">{stageProgress.matching}%</div>
+            </div>
+            {workflowStages.matching === 'in-progress' && liveMetrics.currentConfidence > 0 && (
+              <div className="stage-metric">{liveMetrics.currentConfidence}% confidence</div>
+            )}
           </div>
-          <div className="timeline-arrow">→</div>
+          <div className="timeline-arrow">
+            <div className={`flow-line ${workflowStages.matching === 'completed' ? 'active' : ''}`}></div>
+          </div>
           <div className={`timeline-stage ${workflowStages.categorization}`}>
             <div className="stage-icon">
               {workflowStages.categorization === 'completed' ? '✓' : workflowStages.categorization === 'in-progress' ? '⏳' : '⏸'}
             </div>
             <div className="stage-label">Categorization</div>
+            <div className="stage-progress">
+              <div className="progress-bar">
+                <div className="progress-fill" style={{width: `${stageProgress.categorization}%`}}></div>
+              </div>
+              <div className="progress-text">{stageProgress.categorization}%</div>
+            </div>
           </div>
-          <div className="timeline-arrow">→</div>
+          <div className="timeline-arrow">
+            <div className={`flow-line ${workflowStages.categorization === 'completed' ? 'active' : ''}`}></div>
+          </div>
           <div className={`timeline-stage ${workflowStages.complete}`}>
             <div className="stage-icon">
               {workflowStages.complete === 'completed' ? '✓' : workflowStages.complete === 'in-progress' ? '⏳' : '⏸'}
             </div>
             <div className="stage-label">Complete</div>
+            <div className="stage-progress">
+              <div className="progress-bar">
+                <div className="progress-fill" style={{width: `${stageProgress.complete}%`}}></div>
+              </div>
+              <div className="progress-text">{stageProgress.complete}%</div>
+            </div>
+            {workflowStages.complete === 'completed' && liveMetrics.processingTime > 0 && (
+              <div className="stage-metric">✓ {liveMetrics.processingTime}s</div>
+            )}
           </div>
         </div>
+
+        {processing && (
+          <div className="live-metrics-banner">
+            <div className="metric-item">
+              <span className="metric-icon">⏱️</span>
+              <span className="metric-label">Processing Time</span>
+              <span className="metric-value">{liveMetrics.processingTime}s</span>
+            </div>
+            {liveMetrics.totalDocuments > 0 && (
+              <div className="metric-item">
+                <span className="metric-icon">📄</span>
+                <span className="metric-label">Documents</span>
+                <span className="metric-value">{liveMetrics.totalDocuments}</span>
+              </div>
+            )}
+            {liveMetrics.currentConfidence > 0 && (
+              <div className="metric-item">
+                <span className="metric-icon">🎯</span>
+                <span className="metric-label">Confidence</span>
+                <span className="metric-value">{liveMetrics.currentConfidence}%</span>
+              </div>
+            )}
+          </div>
+        )}
 
         <div className="logs-section">
           <h3>Processing Logs</h3>

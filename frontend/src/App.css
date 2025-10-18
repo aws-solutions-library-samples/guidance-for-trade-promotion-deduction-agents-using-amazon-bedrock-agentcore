@@ -768,3 +768,152 @@ body::before {
   transform: translateY(-2px);
   box-shadow: 0 8px 24px rgba(255, 153, 0, 0.4);
 }
+
+/* Progress Bars and Live Metrics */
+.stage-progress {
+  margin-top: 0.75rem;
+  width: 100%;
+}
+
+.progress-bar {
+  width: 100%;
+  height: 6px;
+  background: rgba(75, 85, 99, 0.3);
+  border-radius: 3px;
+  overflow: hidden;
+  position: relative;
+}
+
+.progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #FF9900 0%, #ffb347 100%);
+  border-radius: 3px;
+  transition: width 0.5s ease;
+  box-shadow: 0 0 10px rgba(255, 153, 0, 0.5);
+  position: relative;
+}
+
+.progress-fill::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+  animation: shimmer 1.5s infinite;
+}
+
+@keyframes shimmer {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(100%); }
+}
+
+.progress-text {
+  color: #FF9900;
+  font-size: 0.75rem;
+  font-weight: 600;
+  margin-top: 0.25rem;
+  text-align: center;
+}
+
+.stage-metric {
+  color: #9ca3af;
+  font-size: 0.75rem;
+  margin-top: 0.5rem;
+  text-align: center;
+  font-weight: 500;
+}
+
+.timeline-arrow {
+  position: relative;
+  width: 60px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.flow-line {
+  width: 100%;
+  height: 3px;
+  background: rgba(75, 85, 99, 0.3);
+  position: relative;
+  overflow: hidden;
+}
+
+.flow-line.active {
+  background: rgba(255, 153, 0, 0.3);
+}
+
+.flow-line.active::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 20px;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, #FF9900, transparent);
+  animation: flow 1.5s infinite;
+}
+
+@keyframes flow {
+  0% { transform: translateX(-20px); }
+  100% { transform: translateX(calc(100% + 20px)); }
+}
+
+/* Live Metrics Banner */
+.live-metrics-banner {
+  display: flex;
+  justify-content: center;
+  gap: 2rem;
+  padding: 1.5rem;
+  background: rgba(26, 31, 46, 0.6);
+  backdrop-filter: blur(20px);
+  border-radius: 12px;
+  border: 1px solid rgba(255, 153, 0, 0.2);
+  animation: pulse-border 2s infinite;
+}
+
+@keyframes pulse-border {
+  0%, 100% {
+    border-color: rgba(255, 153, 0, 0.2);
+    box-shadow: 0 0 20px rgba(255, 153, 0, 0.1);
+  }
+  50% {
+    border-color: rgba(255, 153, 0, 0.4);
+    box-shadow: 0 0 30px rgba(255, 153, 0, 0.2);
+  }
+}
+
+.metric-item {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 1.5rem;
+  background: rgba(15, 20, 25, 0.6);
+  border-radius: 8px;
+  border: 1px solid rgba(75, 85, 99, 0.3);
+}
+
+.metric-icon {
+  font-size: 1.5rem;
+}
+
+.metric-label {
+  color: #9ca3af;
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.metric-value {
+  color: #FF9900;
+  font-size: 1.25rem;
+  font-weight: 700;
+  font-family: 'Courier New', monospace;
+  animation: counter-update 0.3s ease;
+}
+
+@keyframes counter-update {
+  0% { transform: scale(1.2); }
+  100% { transform: scale(1); }
+}
