@@ -348,7 +348,12 @@ function App() {
           } else if (logMessage.includes('[ORCHESTRATOR]')) {
             agentType = 'orchestrator';
             displayMessage = logMessage.replace('[ORCHESTRATOR]', '').trim();
-          } else if (logMessage.startsWith('🚀') || logMessage.startsWith('✅') || logMessage.startsWith('❌')) {
+          } else if (logMessage.startsWith('🚀') || logMessage.startsWith('✅') || logMessage.startsWith('❌') || 
+                     logMessage.startsWith('📄') || logMessage.startsWith('🔍') || logMessage.startsWith('🏷️') ||
+                     logMessage.startsWith('⏳') || logMessage.startsWith('📍') || logMessage.startsWith('🎉')) {
+            agentType = 'orchestrator';
+          } else if (logMessage.includes('Delegating') || logMessage.includes('complete') || 
+                     logMessage.includes('workflow') || logMessage.includes('Starting')) {
             agentType = 'orchestrator';
           }
           
