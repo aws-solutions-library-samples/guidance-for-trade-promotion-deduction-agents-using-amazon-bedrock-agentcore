@@ -51,10 +51,10 @@ Trade promotion deductions are a significant challenge for consumer packaged goo
 
 The system uses a multi-agent architecture built on Amazon Bedrock AgentCore with Strands framework:
 
-1. **Orchestrator Agent** - Coordinates the workflow between specialized agents
-2. **Data Agent** - Extracts and validates data from S3 document packages
-3. **Matching Agent** - Performs three-way matching and amount verification
-4. **Categorization Agent** - Classifies deductions for accounting purposes
+1. **[Orchestrator Agent](docs/orchestrator-agent.md)** - Coordinates the workflow between specialized agents
+2. **[Data Agent](docs/data-agent.md)** - Extracts and validates data from S3 document packages
+3. **[Matching Agent](docs/matching-agent.md)** - Performs three-way matching and amount verification
+4. **[Categorization Agent](docs/categorization-agent.md)** - Classifies deductions for accounting purposes
 
 **Data Flow:**
 1. Documents uploaded to S3 trigger the orchestrator
