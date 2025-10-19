@@ -850,6 +850,93 @@ function App() {
                       </div>
                     </div>
 
+                    <div className="confidence-breakdown">
+                      <h4>Confidence Score Breakdown</h4>
+                      <div className="confidence-bars">
+                        <div className="confidence-bar-item">
+                          <div className="bar-label">
+                            <span>Agreement Match</span>
+                            <span className="bar-value">{matchingDetails.agreementMatch.confidence}%</span>
+                          </div>
+                          <div className="bar-container">
+                            <div 
+                              className={`bar-fill ${matchingDetails.agreementMatch.confidence >= 85 ? 'high' : matchingDetails.agreementMatch.confidence >= 70 ? 'medium' : 'low'}`}
+                              style={{width: `${matchingDetails.agreementMatch.confidence}%`}}
+                            ></div>
+                          </div>
+                        </div>
+                        <div className="confidence-bar-item">
+                          <div className="bar-label">
+                            <span>Sales Match</span>
+                            <span className="bar-value">{matchingDetails.salesMatch.confidence}%</span>
+                          </div>
+                          <div className="bar-container">
+                            <div 
+                              className={`bar-fill ${matchingDetails.salesMatch.confidence >= 75 ? 'high' : matchingDetails.salesMatch.confidence >= 60 ? 'medium' : 'low'}`}
+                              style={{width: `${matchingDetails.salesMatch.confidence}%`}}
+                            ></div>
+                          </div>
+                        </div>
+                        <div className="confidence-bar-item">
+                          <div className="bar-label">
+                            <span>Amount Verification</span>
+                            <span className="bar-value">
+                              {matchingDetails.amountVerification?.verification_status === 'approved' ? '100' : '0'}%
+                            </span>
+                          </div>
+                          <div className="bar-container">
+                            <div 
+                              className={`bar-fill ${matchingDetails.amountVerification?.verification_status === 'approved' ? 'high' : 'low'}`}
+                              style={{width: matchingDetails.amountVerification?.verification_status === 'approved' ? '100%' : '0%'}}
+                            ></div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    {matchingDetails.agreementMatch.matched_agreement && (
+                      <div className="comparison-view">
+                        <h4>Data Comparison</h4>
+                        <div className="comparison-grid">
+                          <div className="comparison-column">
+                            <div className="column-header">Deduction Claim</div>
+                            <div className="comparison-item">
+                              <span className="item-label">Amount</span>
+                              <span className="item-value">${results.amount?.toLocaleString()}</span>
+                            </div>
+                            <div className="comparison-item">
+                              <span className="item-label">Customer</span>
+                              <span className="item-value">{results.retailer}</span>
+                            </div>
+                            <div className="comparison-item">
+                              <span className="item-label">Period</span>
+                              <span className="item-value">{results.promotionPeriod}</span>
+                            </div>
+                          </div>
+                          <div className="comparison-divider">
+                            <div className="match-indicator">
+                              {matchingDetails.agreementMatch.confidence >= 85 ? '✓' : '⚠'}
+                            </div>
+                          </div>
+                          <div className="comparison-column">
+                            <div className="column-header">Agreement Record</div>
+                            <div className="comparison-item">
+                              <span className="item-label">Amount</span>
+                              <span className="item-value">${matchingDetails.agreementMatch.matched_agreement?.amount?.toLocaleString() || 'N/A'}</span>
+                            </div>
+                            <div className="comparison-item">
+                              <span className="item-label">Customer</span>
+                              <span className="item-value">{matchingDetails.agreementMatch.matched_agreement?.customer || 'N/A'}</span>
+                            </div>
+                            <div className="comparison-item">
+                              <span className="item-label">Period</span>
+                              <span className="item-value">{matchingDetails.agreementMatch.matched_agreement?.period || 'N/A'}</span>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+
                     <div className="validation-summary">
                       <h4>Final Decision</h4>
                       <div className="validation-grid">
@@ -897,6 +984,59 @@ function App() {
                   {matchingDetails.finalDecision.status === 'auto_matched' ? 'All validation criteria passed - ready for automatic processing' :
                    matchingDetails.finalDecision.status === 'rejected' ? 'Deduction does not meet minimum requirements' : 
                    'Manual review required before payment approval'}
+                </div>
+              </div>
+            </div>
+
+            <div className="criteria-checklist">
+              <h4>Validation Criteria</h4>
+              <div className="checklist-items">
+                <div className={`checklist-item ${matchingDetails.amountVerification?.verification_status === 'approved' ? 'passed' : 'failed'}`}>
+                  <span className="check-icon">
+                    {matchingDetails.amountVerification?.verification_status === 'approved' ? '✓' : '✗'}
+                  </span>
+                  <div className="check-content">
+                    <div className="check-title">Amount Verification</div>
+                    <div className="check-detail">
+                      Variance: {matchingDetails.amountVerification?.variance_percentage || 0}% 
+                      (Threshold: ≤5%)
+                    </div>
+                  </div>
+                </div>
+                <div className={`checklist-item ${matchingDetails.agreementMatch?.status === 'found' && matchingDetails.agreementMatch?.confidence >= 85 ? 'passed' : 'failed'}`}>
+                  <span className="check-icon">
+                    {matchingDetails.agreementMatch?.status === 'found' && matchingDetails.agreementMatch?.confidence >= 85 ? '✓' : '✗'}
+                  </span>
+                  <div className="check-content">
+                    <div className="check-title">Agreement Match</div>
+                    <div className="check-detail">
+                      Confidence: {matchingDetails.agreementMatch?.confidence || 0}% 
+                      (Threshold: ≥85%)
+                    </div>
+                  </div>
+                </div>
+                <div className={`checklist-item ${matchingDetails.salesMatch?.confidence >= 75 ? 'passed' : 'failed'}`}>
+                  <span className="check-icon">
+                    {matchingDetails.salesMatch?.confidence >= 75 ? '✓' : '✗'}
+                  </span>
+                  <div className="check-content">
+                    <div className="check-title">Sales Data Match</div>
+                    <div className="check-detail">
+                      Confidence: {matchingDetails.salesMatch?.confidence || 0}% 
+                      (Threshold: ≥75%)
+                    </div>
+                  </div>
+                </div>
+                <div className={`checklist-item ${matchingDetails.validationDetails?.all_documents_valid ? 'passed' : 'failed'}`}>
+                  <span className="check-icon">
+                    {matchingDetails.validationDetails?.all_documents_valid ? '✓' : '✗'}
+                  </span>
+                  <div className="check-content">
+                    <div className="check-title">Document Validation</div>
+                    <div className="check-detail">
+                      All supporting documents verified and complete
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
@@ -958,6 +1098,52 @@ function App() {
               {matchingDetails.finalDecision.reason && (
                 <div className="decision-reason">
                   <strong>Decision Reason:</strong> {matchingDetails.finalDecision.reason}
+                </div>
+              )}
+
+              {/* Variance Breakdown */}
+              {matchingDetails.amountVerification && (
+                <div className="variance-breakdown">
+                  <h4>Amount Verification Details</h4>
+                  <div className="calculation-flow">
+                    <div className="calc-step">
+                      <span className="calc-label">Units Sold</span>
+                      <span className="calc-value">{matchingDetails.amountVerification.actual_volume?.toLocaleString()}</span>
+                    </div>
+                    <span className="calc-operator">×</span>
+                    <div className="calc-step">
+                      <span className="calc-label">Unit Cost</span>
+                      <span className="calc-value">${(matchingDetails.amountVerification.estimated_amount / matchingDetails.amountVerification.actual_volume / 0.2).toFixed(2)}</span>
+                    </div>
+                    <span className="calc-operator">×</span>
+                    <div className="calc-step">
+                      <span className="calc-label">Discount</span>
+                      <span className="calc-value">20%</span>
+                    </div>
+                    <span className="calc-operator">=</span>
+                    <div className="calc-result">
+                      <span className="calc-label">Expected</span>
+                      <span className="calc-value">${matchingDetails.amountVerification.estimated_amount?.toLocaleString()}</span>
+                    </div>
+                  </div>
+                  <div className="variance-details">
+                    <div className="variance-row">
+                      <span>Actual Deduction:</span>
+                      <span className="amount">${matchingDetails.amountVerification.requested_amount?.toLocaleString()}</span>
+                    </div>
+                    <div className="variance-row">
+                      <span>Expected Deduction:</span>
+                      <span className="amount">${matchingDetails.amountVerification.estimated_amount?.toLocaleString()}</span>
+                    </div>
+                    <div className={`variance-indicator ${Math.abs(matchingDetails.amountVerification.deduction_variance_pct || 0) < 5 ? 'good' : Math.abs(matchingDetails.amountVerification.deduction_variance_pct || 0) < 10 ? 'warning' : 'error'}`}>
+                      <span>Variance:</span>
+                      <span className="variance-value">{matchingDetails.amountVerification.deduction_variance_pct?.toFixed(1)}%</span>
+                    </div>
+                    <div className="threshold-info">
+                      <span>Threshold:</span>
+                      <span>{matchingDetails.amountVerification.variance_threshold}%</span>
+                    </div>
+                  </div>
                 </div>
               )}
             </div>

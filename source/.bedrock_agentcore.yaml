@@ -1,4 +1,4 @@
-default_agent: matching_agent_agentcore
+default_agent: orchestrator_agentcore
 agents:
   orchestrator_agentcore:
     name: orchestrator_agentcore
@@ -19,17 +19,17 @@ agents:
       observability:
         enabled: true
     bedrock_agentcore:
-      agent_id: orchestrator_agentcore-Cxk3Kn5sS3
-      agent_arn: arn:aws:bedrock-agentcore:us-east-1:782267171941:runtime/orchestrator_agentcore-Cxk3Kn5sS3
-      agent_session_id: 848a626c-cf30-422f-b599-bfca9d943450
+      agent_id: orchestrator_agentcore-I0g6Ge8xM5
+      agent_arn: arn:aws:bedrock-agentcore:us-east-1:782267171941:runtime/orchestrator_agentcore-I0g6Ge8xM5
+      agent_session_id: aa4fa202-c63a-4670-84d5-b49644d1725c
     codebuild:
       project_name: bedrock-agentcore-orchestrator_agentcore-builder
       execution_role: arn:aws:iam::782267171941:role/AmazonBedrockAgentCoreSDKCodeBuild-us-east-1-0ef33297d1
       source_bucket: bedrock-agentcore-codebuild-sources-782267171941-us-east-1
     memory:
       mode: STM_ONLY
-      memory_id: orchestrator_agentcore_mem-mj3RyyHngw
-      memory_arn: arn:aws:bedrock-agentcore:us-east-1:782267171941:memory/orchestrator_agentcore_mem-mj3RyyHngw
+      memory_id: orchestrator_agentcore_mem-Ts28ss8wH1
+      memory_arn: arn:aws:bedrock-agentcore:us-east-1:782267171941:memory/orchestrator_agentcore_mem-Ts28ss8wH1
       memory_name: orchestrator_agentcore_mem
       event_expiry_days: 30
       first_invoke_memory_check_done: false
