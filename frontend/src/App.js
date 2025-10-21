@@ -937,28 +937,7 @@ function App() {
                       </div>
                     )}
 
-                    <div className="validation-summary">
-                      <h4>Final Decision</h4>
-                      <div className="validation-grid">
-                        <div className="validation-item">
-                          <span className="validation-label">Criteria Passed</span>
-                          <span className="validation-value">{matchingDetails.finalDecision.criteria_passed}</span>
-                        </div>
-                        <div className="validation-item">
-                          <span className="validation-label">Requires Review</span>
-                          <span className="validation-value">{matchingDetails.finalDecision.requires_review ? 'Yes' : 'No'}</span>
-                        </div>
-                        <div className="validation-item">
-                          <span className="validation-label">Confidence Level</span>
-                          <span className="validation-value">{matchingDetails.finalDecision.confidence_level}</span>
-                        </div>
-                      </div>
-                      {matchingDetails.finalDecision.reason && (
-                        <div className="validation-reason">
-                          <strong>Reason:</strong> {matchingDetails.finalDecision.reason}
-                        </div>
-                      )}
-                    </div>
+
                   </div>
                 )}
               </div>
@@ -1124,24 +1103,6 @@ function App() {
                     <div className="calc-result">
                       <span className="calc-label">Expected</span>
                       <span className="calc-value">${matchingDetails.amountVerification.estimated_amount?.toLocaleString()}</span>
-                    </div>
-                  </div>
-                  <div className="variance-details">
-                    <div className="variance-row">
-                      <span>Actual Deduction:</span>
-                      <span className="amount">${matchingDetails.amountVerification.requested_amount?.toLocaleString()}</span>
-                    </div>
-                    <div className="variance-row">
-                      <span>Expected Deduction:</span>
-                      <span className="amount">${matchingDetails.amountVerification.estimated_amount?.toLocaleString()}</span>
-                    </div>
-                    <div className={`variance-indicator ${Math.abs(matchingDetails.amountVerification.deduction_variance_pct || 0) < 5 ? 'good' : Math.abs(matchingDetails.amountVerification.deduction_variance_pct || 0) < 10 ? 'warning' : 'error'}`}>
-                      <span>Variance:</span>
-                      <span className="variance-value">{matchingDetails.amountVerification.deduction_variance_pct?.toFixed(1)}%</span>
-                    </div>
-                    <div className="threshold-info">
-                      <span>Threshold:</span>
-                      <span>{matchingDetails.amountVerification.variance_threshold}%</span>
                     </div>
                   </div>
                 </div>
