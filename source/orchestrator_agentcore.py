@@ -65,7 +65,16 @@ def orchestrator_agent_handler(payload, context):
         # Process the document package through the workflow
         query = f"Process trade promotion deduction document package from S3 URI: {s3_document_package_uri}"
         response = orchestrator(query)
-        return str(response.message)
+        
+        # Extract key information for single-line summary
+        result_text = str(response.message)
+        
+        # Parse results for clean summary
+        if "DEDUCTION_ID:" in result_text:
+            deduction_id = result_text.split("DEDUCTION_ID:")[1].strip().split()[0]
+            print(f"[ORCHESTRATOR] ✅ WORKFLOW_COMPLETE: {deduction_id} | status=processed | agents=3")
+        
+        return result_text
     except Exception as e:
         return f"Error in orchestration: {str(e)}"
 

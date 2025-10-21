@@ -69,7 +69,15 @@ def matching_agent(deduction_id: str) -> str:
         # Perform three-way matching operations
         query = f"Perform three-way matching validation on: {processed_data}. Use auto_match_deductions for comprehensive analysis."
         response = matcher(query)
-        return str(response.message)
+        
+        # Extract key metrics for single-line summary
+        result_text = str(response.message)
+        if "criteria_passed=4/4" in result_text and "AUTO_MATCHED" in result_text:
+            print("[MATCHING_AGENT] ✅ MATCH_COMPLETE: criteria=4/4 | confidence=high | status=auto_matched")
+        elif "criteria_passed" in result_text:
+            print("[MATCHING_AGENT] ⚠️ MATCH_COMPLETE: criteria=partial | status=manual_review")
+        
+        return result_text
     except Exception as e:
         return f"Error in three-way matching: {str(e)}"
 

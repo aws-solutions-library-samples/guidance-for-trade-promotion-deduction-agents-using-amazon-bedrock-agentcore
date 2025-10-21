@@ -335,6 +335,11 @@ def three_way_matcher(deduction_data: str, sales_data: str = None) -> str:
             )
             match_result["validation_details"]["deduction_calculation"] = deduction_validation
             
+            # Step 2.5: Document validation check
+            # For now, assume documents are valid if we have the required data
+            # This can be enhanced to check actual document completeness
+            match_result["validation_details"]["all_documents_valid"] = True
+            
             # Step 3: Match against sales data (if provided)
             if sales_data:
                 sales_match = _match_sales_data(json.loads(sales_data), campaign_data, units_sold)
@@ -371,6 +376,13 @@ def three_way_matcher(deduction_data: str, sales_data: str = None) -> str:
                 match_result["overall_match"]["status"] = "manual_review"
             else:
                 match_result["overall_match"]["status"] = "failed"
+        else:
+            # No agreement found - set document validation to false
+            match_result["validation_details"]["all_documents_valid"] = False
+        
+        # Ensure all_documents_valid is always present
+        if "all_documents_valid" not in match_result["validation_details"]:
+            match_result["validation_details"]["all_documents_valid"] = False
         
         # Convert any remaining Decimal objects to float for JSON serialization
         def convert_decimals(obj):

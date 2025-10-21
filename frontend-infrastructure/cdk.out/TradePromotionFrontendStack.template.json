@@ -316,13 +316,13 @@
      "S3Bucket": {
       "Fn::Sub": "cdk-hnb659fds-assets-${AWS::AccountId}-us-east-1"
      },
-     "S3Key": "20c9841440b4272bfc0e406f83cf5e22bca32ab8559a42960df1357394cd5c5b.zip"
+     "S3Key": "d3adb8f8245549682ed42bc738adfed018ab3d9442ade840a7f42553830499d4.zip"
     },
     "Description": "/opt/awscli/aws"
    },
    "Metadata": {
     "aws:cdk:path": "TradePromotionFrontendStack/DeployFrontend/AwsCliLayer/Resource",
-    "aws:asset:path": "asset.20c9841440b4272bfc0e406f83cf5e22bca32ab8559a42960df1357394cd5c5b.zip",
+    "aws:asset:path": "asset.d3adb8f8245549682ed42bc738adfed018ab3d9442ade840a7f42553830499d4.zip",
     "aws:asset:is-bundled": false,
     "aws:asset:property": "Content"
    }
@@ -342,7 +342,7 @@
      }
     ],
     "SourceObjectKeys": [
-     "047d1830c9f3225ef1baff1ee2755e9234d837a49058989f6f05f0c83bdaf10a.zip"
+     "888df7e65a35248e8de52ff467e75b7d09f71e20541d81176f5f675b930688da.zip"
     ],
     "DestinationBucketName": {
      "Ref": "FrontendBucketEFE2E19C"

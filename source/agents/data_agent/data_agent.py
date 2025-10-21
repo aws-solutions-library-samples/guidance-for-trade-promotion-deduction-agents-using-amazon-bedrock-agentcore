@@ -70,7 +70,14 @@ def data_agent(document_package_uri: str) -> str:
         # Execute the complete workflow
         query = f"Process the trade promotion deduction document package from {document_package_uri}. Follow the complete workflow: identify documents, extract data, clean data, validate data, format record, and store in DynamoDB."
         response = data_processor(query)
-        return str(response.message)
+        
+        # Extract deduction ID for single-line summary
+        result_text = str(response.message)
+        if "DEDUCTION_ID:" in result_text:
+            deduction_id = result_text.split("DEDUCTION_ID:")[1].strip().split()[0]
+            print(f"[DATA_AGENT] ✅ EXTRACTION_COMPLETE: {deduction_id} | documents=processed | status=stored")
+        
+        return result_text
     except Exception as e:
         return f"Error in data processing workflow: {str(e)}"
 

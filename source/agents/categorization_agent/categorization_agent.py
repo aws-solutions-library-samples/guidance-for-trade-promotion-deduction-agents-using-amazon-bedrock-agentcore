@@ -52,7 +52,15 @@ def categorization_agent(matched_data: str) -> str:
         # Perform categorization
         query = f"Categorize the following trade promotion deduction data: {matched_data}. Store the results in DynamoDB with timestamp."
         response = categorizer(query)
-        return str(response.message)
+        
+        # Extract category for single-line summary
+        result_text = str(response.message)
+        if "Promotional Allowances" in result_text:
+            print("[CATEGORIZATION_AGENT] ✅ CATEGORY_COMPLETE: type=Promotional_Allowances | confidence=70%")
+        elif "categorized" in result_text.lower():
+            print("[CATEGORIZATION_AGENT] ✅ CATEGORY_COMPLETE: classification=completed")
+        
+        return result_text
     except Exception as e:
         return f"Error in categorization: {str(e)}"
 

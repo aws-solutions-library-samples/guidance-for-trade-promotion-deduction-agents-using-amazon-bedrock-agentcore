@@ -1527,18 +1527,20 @@ body::before {
 
 .checklist-items {
   display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
+  flex-wrap: wrap;
+  gap: 0.5rem;
 }
 
 .checklist-item {
   display: flex;
-  align-items: flex-start;
-  gap: 1rem;
-  padding: 1rem;
-  border-radius: 8px;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: 20px;
   border: 1px solid;
   transition: all 0.3s ease;
+  flex: 1;
+  min-width: 200px;
 }
 
 .checklist-item.passed {
@@ -1552,13 +1554,13 @@ body::before {
 }
 
 .check-icon {
-  width: 28px;
-  height: 28px;
+  width: 20px;
+  height: 20px;
   border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 1rem;
+  font-size: 0.75rem;
   font-weight: bold;
   flex-shrink: 0;
 }
@@ -1577,17 +1579,25 @@ body::before {
 
 .check-content {
   flex: 1;
+  min-width: 0;
 }
 
 .check-title {
   font-weight: 600;
   color: #e5e7eb;
   margin-bottom: 0.25rem;
+  font-size: 0.75rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .check-detail {
-  font-size: 0.875rem;
+  font-size: 0.625rem;
   color: #9ca3af;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* Amount Verification Details */
