@@ -163,7 +163,7 @@ The Data Agent uses a carefully crafted system prompt that:
 
 ### Environment Variables
 - `DYNAMODB_TABLE`: Target table for deduction records
-- `S3_BUCKET_WHITELIST`: Authorized S3 buckets for document retrieval
+- `S3_BUCKET_ALLOWLIST`: Authorized S3 buckets for document retrieval
 - `BEDROCK_MODEL`: Claude model version (default: claude-sonnet-4)
 
 ### IAM Permissions Required

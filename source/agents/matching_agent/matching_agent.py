@@ -72,9 +72,9 @@ def matching_agent(deduction_id: str) -> str:
         
         # Extract key metrics for single-line summary
         result_text = str(response.message)
-        if "criteria_passed=4/4" in result_text and "AUTO_MATCHED" in result_text:
+        if ("criteria_passed=4/4" in result_text or "4/4" in result_text) and ("auto_matched" in result_text.lower() or "auto-matched" in result_text.lower()):
             print("[MATCHING_AGENT] ✅ MATCH_COMPLETE: criteria=4/4 | confidence=high | status=auto_matched")
-        elif "criteria_passed" in result_text:
+        else:
             print("[MATCHING_AGENT] ⚠️ MATCH_COMPLETE: criteria=partial | status=manual_review")
         
         return result_text
