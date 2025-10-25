@@ -342,7 +342,7 @@
      }
     ],
     "SourceObjectKeys": [
-     "888df7e65a35248e8de52ff467e75b7d09f71e20541d81176f5f675b930688da.zip"
+     "af7b1082ec67fa1d0f7e9bedce7c208009fdb0e18d440db27085452f0b47f866.zip"
     ],
     "DestinationBucketName": {
      "Ref": "FrontendBucketEFE2E19C"

@@ -609,6 +609,39 @@ body::before {
   gap: 1.5rem;
 }
 
+.results-details.compact {
+  gap: 1rem;
+}
+
+.results-details.compact .details-row {
+  display: flex;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.results-details.compact .details-row .details-section {
+  flex: 1;
+  min-width: 300px;
+}
+
+.results-details.compact .details-section {
+  padding: 1rem;
+  margin-bottom: 0;
+}
+
+.results-details.compact .details-section h4 {
+  font-size: 1rem;
+  margin-bottom: 0.75rem;
+}
+
+.results-details.compact .details-grid {
+  gap: 0.75rem;
+}
+
+.results-details.compact .detail-item {
+  gap: 0.25rem;
+}
+
 .details-section {
   background: rgba(15, 20, 25, 0.4);
   padding: 1.5rem;

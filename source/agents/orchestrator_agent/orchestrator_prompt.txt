@@ -64,7 +64,9 @@ When you receive a trade promotion deduction document package from S3, follow th
    - Calculate confidence scores for matches
    - The matching agent will automatically store results using update_deduction_matching
 
-3. Finally, call the categorization_agent to classify the deductions:
+3. Finally, call the categorization_agent with the matched deduction data to classify:
+   - Pass the complete matched_data JSON string from the matching agent's response
+   - The matched_data should include: deduction_id, retailer, amount, promotion_type, documents
    - Apply classification algorithms
    - Map to appropriate categories
    - Generate confidence scores for classifications

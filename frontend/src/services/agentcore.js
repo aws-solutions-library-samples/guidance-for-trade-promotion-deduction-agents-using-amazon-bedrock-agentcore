@@ -3,7 +3,7 @@ import { fromCognitoIdentityPool } from "@aws-sdk/credential-providers";
 import { pollCloudWatchLogs } from './cloudwatch';
 
 const REGION = 'us-east-1';
-const AGENT_ARN = 'arn:aws:bedrock-agentcore:us-east-1:782267171941:runtime/orchestrator_agentcore-I0g6Ge8xM5';
+const AGENT_ARN = 'arn:aws:bedrock-agentcore:us-east-1:782267171941:runtime/orchestrator_agentcore-I0g6Ge8xM5/runtime-endpoint/DEFAULT';
 const USER_POOL_ID = 'us-east-1_91mGa0Heo';
 const IDENTITY_POOL_ID = 'us-east-1:71d94ec2-ef57-4206-81de-eabcf54a92f5';
 
@@ -43,13 +43,17 @@ export const invokeAgent = async (s3Uri, cognitoUser, onProgress, onLogEntry) =>
       try {
         const startTime = Date.now();
         
-        console.log('Starting log polling');
-        // Start log polling in background
+        // Start log polling BEFORE agent invocation
+        console.log('Starting log polling before agent invocation');
         pollCloudWatchLogs(cognitoUser, onLogEntry, startTime).catch(console.error);
         
         console.log('Sending command to agent');
         const response = await client.send(command);
         console.log('Got response from agent:', response);
+        
+        // Extract session ID from response metadata
+        const sessionId = response.sessionId || response.$metadata?.requestId;
+        console.log('AgentCore session ID:', sessionId);
         
         // Check if response has streaming data
         if (response.response && response.response.body) {
@@ -63,20 +67,20 @@ export const invokeAgent = async (s3Uri, cognitoUser, onProgress, onLogEntry) =>
             }
           }
           console.log('Full response text length:', fullText.length);
-          onProgress(fullText);
+          onProgress(fullText, sessionId);
         } else if (response.payload) {
           const decoder = new TextDecoder();
           const text = decoder.decode(response.payload);
           console.log('Decoded payload, length:', text.length);
-          console.log('Calling onProgress callback');
-          onProgress(text);
+          console.log('Calling onProgress callback with session ID');
+          onProgress(text, sessionId);
         } else {
-          console.log('No payload in response, checking response object');
-          // Try to get data from CloudWatch logs instead
-          console.log('Waiting for logs to complete...');
+          console.log('No payload in response, waiting for logs with session ID:', sessionId);
+          // Pass session ID to callback for correlation
+          onProgress('', sessionId);
         }
         
-        resolve(response);
+        resolve({ ...response, sessionId });
       } catch (error) {
         console.error('Error invoking agent:', error);
         reject(error);

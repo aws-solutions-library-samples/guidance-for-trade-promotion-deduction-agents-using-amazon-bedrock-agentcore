@@ -1,15 +1,15 @@
 import os
-import sys
 import json
+import boto3
 from strands import Agent, tool
 from strands.models import BedrockModel
-from ..data_agent import data_agent
-from ..matching_agent import matching_agent
-from ..categorization_agent import categorization_agent
 
-# Add tools directory to path
-sys.path.append(os.path.join(os.path.dirname(__file__), '..', '..'))
-from tools.data_tools import update_deduction_matching
+# Agent runtime ARNs
+DATA_AGENT_ARN = "arn:aws:bedrock-agentcore:us-east-1:782267171941:runtime/data_agent_agentcore-bB8xO4DNeY/runtime-endpoint/DEFAULT"
+MATCHING_AGENT_ARN = "arn:aws:bedrock-agentcore:us-east-1:782267171941:runtime/matching_agent_agentcore-IuKzw595Yl/runtime-endpoint/DEFAULT"
+CATEGORIZATION_AGENT_ARN = "arn:aws:bedrock-agentcore:us-east-1:782267171941:runtime/categorization_agent-qf1EhMCYgR/runtime-endpoint/DEFAULT"
+
+bedrock_client = boto3.client('bedrock-agentcore', region_name='us-east-1')
 
 def load_prompt(file_path):
     """Load prompt from a text file."""
@@ -20,6 +20,36 @@ def load_config(file_path):
     """Load configuration from a JSON file."""
     with open(file_path, 'r') as file:
         return json.load(file)
+
+@tool
+def data_agent(s3_document_package_uri: str) -> str:
+    """Extract and process deduction data from S3 document package."""
+    payload = {"s3_document_package_uri": s3_document_package_uri}
+    response = bedrock_client.invoke_agent_runtime(
+        agentRuntimeArn=DATA_AGENT_ARN,
+        payload=json.dumps(payload).encode('utf-8')
+    )
+    return response['response'].read().decode('utf-8')
+
+@tool
+def matching_agent(deduction_id: str) -> str:
+    """Perform three-way matching validation for a deduction."""
+    payload = {"deduction_id": deduction_id}
+    response = bedrock_client.invoke_agent_runtime(
+        agentRuntimeArn=MATCHING_AGENT_ARN,
+        payload=json.dumps(payload).encode('utf-8')
+    )
+    return response['response'].read().decode('utf-8')
+
+@tool
+def categorization_agent(matched_data: str) -> str:
+    """Categorize a matched deduction based on promotion type and terms."""
+    payload = {"matched_data": matched_data}
+    response = bedrock_client.invoke_agent_runtime(
+        agentRuntimeArn=CATEGORIZATION_AGENT_ARN,
+        payload=json.dumps(payload).encode('utf-8')
+    )
+    return response['response'].read().decode('utf-8')
 
 # Get the directory where this file is located
 current_dir = os.path.dirname(os.path.abspath(__file__))
@@ -55,7 +85,7 @@ def orchestrator_agent(s3_document_package_uri: str) -> str:
         orchestrator = Agent(
             system_prompt=ORCHESTRATOR_PROMPT,
             model=model,
-            tools=[data_agent, matching_agent, categorization_agent, update_deduction_matching]
+            tools=[data_agent, matching_agent, categorization_agent]
         )
         
         # Process the document package through the workflow

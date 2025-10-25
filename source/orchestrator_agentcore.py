@@ -33,15 +33,20 @@ def data_agent(s3_document_package_uri: str) -> str:
 def matching_agent(deduction_id: str) -> str:
     """Perform three-way matching validation for a deduction."""
     print(f"[ORCHESTRATOR] 🔄 INVOKING: Matching Agent with ID {deduction_id}")
-    prompt = f"Perform three-way matching validation for deduction ID: {deduction_id}"
-    payload = {"prompt": prompt}
-    response = bedrock_client.invoke_agent_runtime(
-        agentRuntimeArn=MATCHING_AGENT_ARN,
-        payload=json.dumps(payload).encode('utf-8')
-    )
-    result = response['response'].read().decode('utf-8')
-    print(f"[ORCHESTRATOR] ✅ RECEIVED: Matching Agent response ({len(result)} chars)")
-    return result
+    try:
+        # Import the matching agent function directly
+        import sys
+        import os
+        sys.path.append(os.path.join(os.path.dirname(__file__), 'agents', 'matching_agent'))
+        from matching_agent import matching_agent as matching_fn
+        
+        result = matching_fn(deduction_id)
+        print(f"[ORCHESTRATOR] ✅ RECEIVED: Matching Agent response ({len(str(result))} chars)")
+        return str(result)
+    except Exception as e:
+        error_msg = f"DynamoDB permissions issue: {str(e)}"
+        print(f"[ORCHESTRATOR] ❌ ERROR: Matching Agent failed - {error_msg}")
+        return json.dumps({"error": error_msg, "deduction_id": deduction_id})
 
 @tool
 def categorization_agent(matched_data: str) -> str:

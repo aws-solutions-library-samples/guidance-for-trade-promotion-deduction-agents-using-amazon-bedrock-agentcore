@@ -39,14 +39,18 @@ def matching_agent(deduction_id: str) -> str:
         Three-way matching results with auto-match decision
     """
     try:
+        print(f"[MATCHING_AGENT] 🔄 FETCHING: Deduction {deduction_id} from DynamoDB")
         # Fetch deduction data from DynamoDB
         dynamodb = boto3.resource('dynamodb', region_name='us-east-1')
         table = dynamodb.Table('trade-promotion-deductions')
         
         response = table.get_item(Key={'deduction_id': deduction_id})
         if 'Item' not in response:
-            return f"Error: Deduction {deduction_id} not found in database"
+            error_msg = f"Deduction {deduction_id} not found in database"
+            print(f"[MATCHING_AGENT] ❌ ERROR: {error_msg}")
+            return f"Error: {error_msg}"
         
+        print(f"[MATCHING_AGENT] ✅ FETCHED: Deduction data retrieved successfully")
         deduction_data = response['Item']
         processed_data = json.dumps(deduction_data, default=str)
         
@@ -79,7 +83,9 @@ def matching_agent(deduction_id: str) -> str:
         
         return result_text
     except Exception as e:
-        return f"Error in three-way matching: {str(e)}"
+        error_msg = f"Error in three-way matching: {str(e)}"
+        print(f"[MATCHING_AGENT] ❌ ERROR: {error_msg}")
+        return error_msg
 
 if __name__ == "__main__":
     test_data = '{"deal_sheet_id": "DS-2024-001", "retailer_name": "AnyRetailer Inc.", "product_sku": "AC-CLEAN-500ML", "total_deduction_amount": 5000.00, "units_sold": 8000}'

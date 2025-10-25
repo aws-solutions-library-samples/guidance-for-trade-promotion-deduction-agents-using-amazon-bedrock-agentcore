@@ -232,6 +232,16 @@ def data_validator(data: str) -> str:
         
         validation_results["completeness_score"] = ((len(required_fields) - len(missing_fields)) / len(required_fields)) * 100
         
+        # Determine validation status based on completeness
+        if validation_results["completeness_score"] < 30:
+            validation_results["status"] = "rejected"
+            validation_results["rejection_reason"] = "Insufficient document completeness - critical information missing"
+        elif validation_results["completeness_score"] < 70:
+            validation_results["status"] = "manual_review"
+            validation_results["review_reason"] = "Incomplete documentation requires manual review"
+        else:
+            validation_results["status"] = "approved"
+        
         # Business rule validations using config
         if "deduction_amount" in parsed_data or "total_deduction_amount" in parsed_data:
             amount = parsed_data.get("deduction_amount") or parsed_data.get("total_deduction_amount", 0)
@@ -382,11 +392,17 @@ def dynamodb_storage(data: str) -> str:
         converted_data['status'] = 'stored'
         converted_data['stored_timestamp'] = datetime.now().isoformat()
         
-        # Add GSI fields from config
+        # Add GSI fields from config - only if base field has valid value
         for gsi_field in storage_config.get("gsi_fields", []):
             base_field = gsi_field.replace('_gsi', '')
-            if base_field in converted_data:
+            if base_field in converted_data and converted_data[base_field]:
                 converted_data[gsi_field] = converted_data[base_field]
+            elif gsi_field == "retailer_name_gsi":
+                # For missing retailer, use "UNKNOWN" to prevent GSI errors
+                converted_data[gsi_field] = "UNKNOWN"
+            elif gsi_field == "manufacturer_gsi":
+                # For missing manufacturer, use "UNKNOWN" to prevent GSI errors  
+                converted_data[gsi_field] = "UNKNOWN"
         
         table.put_item(Item=converted_data)
         
@@ -503,8 +519,8 @@ def _extract_document_data(content: str, doc_type: str) -> Dict:
     
     # Document-specific extractions using actual ID formats from sample documents
     if doc_type == "deal_sheet":
-        # Format: DS-2024-001
-        deal_id_match = re.search(r'\*\*Document ID:\*\*\s*(DS-\d{4}-\d{3})', content, re.IGNORECASE)
+        # Format: DS-2024-001 or DS-2024-QUICKSTOP-003 or DS-2024-MEGAMART-001
+        deal_id_match = re.search(r'\*\*Document ID:\*\*\s*(DS-\d{4}-[A-Z0-9-]+)', content, re.IGNORECASE)
         if deal_id_match:
             extracted_data['deal_sheet_id'] = deal_id_match.group(1).strip()
         
