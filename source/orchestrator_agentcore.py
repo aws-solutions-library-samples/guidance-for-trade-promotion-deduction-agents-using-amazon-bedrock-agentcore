@@ -19,33 +19,42 @@ bedrock_client = boto3.client('bedrock-agentcore', region_name='us-east-1')
 @tool
 def data_agent(s3_document_package_uri: str) -> str:
     """Extract and process deduction data from S3 document package."""
+    print("[ORCHESTRATOR] 🔄 INVOKING: Data Agent with S3 URI")
     payload = {"s3_document_package_uri": s3_document_package_uri}
     response = bedrock_client.invoke_agent_runtime(
         agentRuntimeArn=DATA_AGENT_ARN,
         payload=json.dumps(payload).encode('utf-8')
     )
-    return response['response'].read().decode('utf-8')
+    result = response['response'].read().decode('utf-8')
+    print(f"[ORCHESTRATOR] ✅ RECEIVED: Data Agent response ({len(result)} chars)")
+    return result
 
 @tool
 def matching_agent(deduction_id: str) -> str:
     """Perform three-way matching validation for a deduction."""
+    print(f"[ORCHESTRATOR] 🔄 INVOKING: Matching Agent with ID {deduction_id}")
     prompt = f"Perform three-way matching validation for deduction ID: {deduction_id}"
     payload = {"prompt": prompt}
     response = bedrock_client.invoke_agent_runtime(
         agentRuntimeArn=MATCHING_AGENT_ARN,
         payload=json.dumps(payload).encode('utf-8')
     )
-    return response['response'].read().decode('utf-8')
+    result = response['response'].read().decode('utf-8')
+    print(f"[ORCHESTRATOR] ✅ RECEIVED: Matching Agent response ({len(result)} chars)")
+    return result
 
 @tool
 def categorization_agent(matched_data: str) -> str:
     """Categorize a matched deduction based on promotion type and terms."""
+    print("[ORCHESTRATOR] 🔄 INVOKING: Categorization Agent")
     payload = {"matched_data": matched_data}
     response = bedrock_client.invoke_agent_runtime(
         agentRuntimeArn=CATEGORIZATION_AGENT_ARN,
         payload=json.dumps(payload).encode('utf-8')
     )
-    return response['response'].read().decode('utf-8')
+    result = response['response'].read().decode('utf-8')
+    print(f"[ORCHESTRATOR] ✅ RECEIVED: Categorization Agent response ({len(result)} chars)")
+    return result
 
 # Initialize AgentCore App
 app = BedrockAgentCoreApp()
