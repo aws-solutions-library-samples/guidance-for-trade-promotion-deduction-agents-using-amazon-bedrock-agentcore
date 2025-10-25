@@ -4,12 +4,48 @@ AgentCore-compatible Trade Promotion Deduction Orchestrator Agent
 """
 import os
 import json
+import boto3
 from bedrock_agentcore.runtime import BedrockAgentCoreApp
-from strands import Agent
+from strands import Agent, tool
 from strands.models import BedrockModel
-from agents.data_agent.data_agent import data_agent
-from agents.matching_agent.matching_agent import matching_agent
-from agents.categorization_agent.categorization_agent import categorization_agent
+
+# Agent runtime ARNs
+DATA_AGENT_ARN = "arn:aws:bedrock-agentcore:us-east-1:782267171941:runtime/data_agent_agentcore-bB8xO4DNeY"
+MATCHING_AGENT_ARN = "arn:aws:bedrock-agentcore:us-east-1:782267171941:runtime/matching_agent_agentcore-IuKzw595Yl"
+CATEGORIZATION_AGENT_ARN = "arn:aws:bedrock-agentcore:us-east-1:782267171941:runtime/categorization_agent-qf1EhMCYgR"
+
+bedrock_client = boto3.client('bedrock-agentcore', region_name='us-east-1')
+
+@tool
+def data_agent(s3_document_package_uri: str) -> str:
+    """Extract and process deduction data from S3 document package."""
+    payload = {"s3_document_package_uri": s3_document_package_uri}
+    response = bedrock_client.invoke_agent_runtime(
+        agentRuntimeArn=DATA_AGENT_ARN,
+        payload=json.dumps(payload).encode('utf-8')
+    )
+    return response['response'].read().decode('utf-8')
+
+@tool
+def matching_agent(deduction_id: str) -> str:
+    """Perform three-way matching validation for a deduction."""
+    prompt = f"Perform three-way matching validation for deduction ID: {deduction_id}"
+    payload = {"prompt": prompt}
+    response = bedrock_client.invoke_agent_runtime(
+        agentRuntimeArn=MATCHING_AGENT_ARN,
+        payload=json.dumps(payload).encode('utf-8')
+    )
+    return response['response'].read().decode('utf-8')
+
+@tool
+def categorization_agent(matched_data: str) -> str:
+    """Categorize a matched deduction based on promotion type and terms."""
+    payload = {"matched_data": matched_data}
+    response = bedrock_client.invoke_agent_runtime(
+        agentRuntimeArn=CATEGORIZATION_AGENT_ARN,
+        payload=json.dumps(payload).encode('utf-8')
+    )
+    return response['response'].read().decode('utf-8')
 
 # Initialize AgentCore App
 app = BedrockAgentCoreApp()
