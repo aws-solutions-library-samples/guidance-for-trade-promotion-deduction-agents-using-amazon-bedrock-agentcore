@@ -334,11 +334,27 @@ function App() {
           if (logMessage.startsWith('{')) {
             try {
               const json = JSON.parse(logMessage);
-              // Extract actual log message from telemetry
+              // Extract actual log message from various telemetry structures
               if (json.body?.message) {
                 parsedMessage = json.body.message;
               } else if (json.body?.output?.messages?.[0]?.content?.message) {
-                parsedMessage = json.body.output.messages[0].content.message;
+                // Handle nested message structure
+                let msg = json.body.output.messages[0].content.message;
+                // If it's a string containing JSON array, parse it
+                if (typeof msg === 'string' && msg.startsWith('[{')) {
+                  try {
+                    const msgArray = JSON.parse(msg);
+                    // Extract text from array of objects
+                    parsedMessage = msgArray.map(item => item.text || '').filter(Boolean).join('\n');
+                  } catch {
+                    parsedMessage = msg;
+                  }
+                } else {
+                  parsedMessage = msg;
+                }
+              } else if (json.body?.content?.[0]?.text) {
+                // Handle direct content array
+                parsedMessage = json.body.content[0].text;
               } else if (json.message) {
                 parsedMessage = json.message;
               } else {
