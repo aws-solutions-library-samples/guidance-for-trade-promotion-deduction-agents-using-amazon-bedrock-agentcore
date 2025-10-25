@@ -3,6 +3,7 @@ import { CognitoUserPool, CognitoUser, AuthenticationDetails } from 'amazon-cogn
 import './App.css';
 import { invokeAgent } from './services/agentcore';
 import { getLatestDeduction } from './services/dynamodb';
+import AgentWorkflowVisualization from './components/AgentWorkflowVisualization';
 
 const userPool = new CognitoUserPool({
   UserPoolId: 'us-east-1_91mGa0Heo',
@@ -23,17 +24,17 @@ function App() {
     scenario1: {
       name: 'Scenario 1: Perfect Match',
       path: 's3://trade-promotion-deductions-782267171941-us-east-1/deduction_document_packages/scenario1_perfect_match/',
-      description: 'Auto-approval path - all criteria met, 88% confidence'
+      description: 'Auto-approval path'
     },
     scenario2: {
       name: 'Scenario 2: High Variance',
       path: 's3://trade-promotion-deductions-782267171941-us-east-1/deduction_document_packages/scenario2_high_variance/',
-      description: 'Manual review required - 25% sales variance'
+      description: 'Manual Review required'
     },
     scenario3: {
       name: 'Scenario 3: Missing Agreement',
       path: 's3://trade-promotion-deductions-782267171941-us-east-1/deduction_document_packages/scenario3_missing_agreement/',
-      description: 'Rejection path - no promotion agreement found'
+      description: 'Rejection path'
     }
   };
   const [s3Uri, setS3Uri] = useState(scenarios.anyretailer.path);
@@ -168,7 +169,7 @@ function App() {
     setStreamingText('');
     setCurrentAgent('orchestrator');
     setRecommendations([]);
-    setWorkflowStages({ data: 'pending', matching: 'pending', categorization: 'pending', complete: 'pending' });
+    setWorkflowStages({ orchestrator: 'active', data: 'pending', matching: 'pending', categorization: 'pending', complete: 'pending' });
     setStageProgress({ data: 0, matching: 0, categorization: 0, complete: 0 });
     setLiveMetrics({ documentsProcessed: 0, totalDocuments: 0, currentConfidence: 0, processingTime: 0 });
     setAgentLogs({ orchestrator: [], data: [], matching: [], categorization: [] });
@@ -230,13 +231,27 @@ function App() {
         }
       }, 3000);
       
+      // Track current session for correlation
+      let currentSessionId = null;
+      
       await invokeAgent(
         s3Uri, 
         user, 
-        (chunk) => {
-          console.log('Received response chunk');
+        (chunk, sessionId) => {
+          console.log('Received response chunk for session:', sessionId);
+          
+          // Store session ID for correlation
+          if (sessionId) {
+            currentSessionId = sessionId;
+            console.log('Tracking session ID:', currentSessionId);
+          }
+          
           setStreamingText(chunk);
-          setLogs(prev => [...prev, { message: '✅ Final response received', type: 'success', timestamp: new Date().toLocaleTimeString() }]);
+          setLogs(prev => [...prev, { 
+            message: `✅ Final response received (Session: ${sessionId?.substring(0, 8) || 'unknown'})`, 
+            type: 'success', 
+            timestamp: new Date().toLocaleTimeString() 
+          }]);
           
           // Parse comprehensive results from response
           setTimeout(() => {
@@ -260,10 +275,11 @@ function App() {
               const docMatches = chunk.match(/"type":\s*"([^"]+)"/g);
               const documentCount = docMatches ? docMatches.length : 0;
               
-              console.log('Parsed values:', { deductionId, amount, retailer, manufacturer, units });
+              console.log('Parsed values for session', sessionId, ':', { deductionId, amount, retailer, manufacturer, units });
               
               if (deductionId || amount) {
                 const resultsData = {
+                  sessionId: sessionId,
                   deductionId: deductionId || 'N/A',
                   amount: amount ? parseFloat(amount) : 0,
                   retailer: retailer || 'N/A',
@@ -310,72 +326,122 @@ function App() {
             }
           }, 100);
         },
-        (logMessage, timestamp) => {
-          // Skip JSON, timestamps, empty/short messages
-          if (logMessage.startsWith('{') || logMessage.startsWith('2025-') || !logMessage || logMessage.length < 10) return;
+        (logMessage, timestamp, sessionId) => {
+          console.log('Log entry received:', logMessage.substring(0, 100));
           
-          // Filter out verbose reasoning and tool outputs
-          if (logMessage.includes('Tool #') || 
-              logMessage.includes('tool_use') ||
-              logMessage.includes('"type":') ||
-              logMessage.includes('thinking') ||
-              logMessage.match(/^(Let me|I will|I am|Now I|First|Next|Then)/i) ||
-              logMessage.match(/^\{.*\}$/) ||
-              logMessage.startsWith('Step ') ||
-              logMessage.includes('```')) {
-            return;
+          // Parse JSON telemetry logs
+          let parsedMessage = logMessage;
+          if (logMessage.startsWith('{')) {
+            try {
+              const json = JSON.parse(logMessage);
+              // Extract actual log message from telemetry
+              if (json.body?.message) {
+                parsedMessage = json.body.message;
+              } else if (json.body?.output?.messages?.[0]?.content?.message) {
+                parsedMessage = json.body.output.messages[0].content.message;
+              } else if (json.message) {
+                parsedMessage = json.message;
+              } else {
+                return; // Skip telemetry without useful message
+              }
+            } catch (e) {
+              return; // Skip unparseable JSON
+            }
+          }
+          
+          // Skip empty or very short messages
+          if (!parsedMessage || parsedMessage.length < 10) return;
+          
+          // Split multi-line messages and process each line
+          const lines = parsedMessage.split('\n').filter(line => line.trim().length > 0);
+          
+          lines.forEach(line => {
+            // Skip timestamps and JSON
+            if (line.startsWith('2025-') || line.startsWith('{')) return;
+            
+          // Update workflow stages based on log content
+          if (line.includes('[ORCHESTRATOR]')) {
+            if (line.includes('🔄 PROCESSING') || line.includes('🔄 DELEGATING')) {
+              setWorkflowStages(prev => ({ ...prev, orchestrator: 'processing' }));
+            } else if (line.includes('✅ SUCCESS')) {
+              setWorkflowStages(prev => ({ ...prev, orchestrator: 'complete', complete: 'complete' }));
+            }
+          }
+          
+          if (line.includes('[DATA_AGENT]')) {
+            if (line.includes('🔄 PROCESSING')) {
+              setWorkflowStages(prev => ({ ...prev, data: 'processing', orchestrator: 'complete' }));
+            } else if (line.includes('✅') && (line.includes('EXTRACTION_COMPLETE') || line.includes('COMPLETE'))) {
+              setWorkflowStages(prev => ({ ...prev, data: 'complete' }));
+            }
+          }
+          
+          if (line.includes('[MATCHING_AGENT]')) {
+            if (line.includes('🔄 PROCESSING')) {
+              setWorkflowStages(prev => ({ ...prev, matching: 'processing', data: 'complete' }));
+            } else if (line.includes('✅') && (line.includes('MATCH_COMPLETE') || line.includes('COMPLETE'))) {
+              setWorkflowStages(prev => ({ ...prev, matching: 'complete' }));
+            }
+          }
+          
+          if (line.includes('[CATEGORIZATION_AGENT]')) {
+            if (line.includes('🔄 PROCESSING')) {
+              setWorkflowStages(prev => ({ ...prev, categorization: 'processing', matching: 'complete' }));
+            } else if (line.includes('✅') && (line.includes('CATEGORY_COMPLETE') || line.includes('COMPLETE'))) {
+              setWorkflowStages(prev => ({ ...prev, categorization: 'complete' }));
+            }
           }
           
           // Extract recommendations
-          if (logMessage.includes('Recommendation:')) {
-            const recMatch = logMessage.match(/Recommendation:\s*(.+?)(?:\[|$)/);
+          if (line.includes('Recommendation:')) {
+            const recMatch = line.match(/Recommendation:\s*(.+?)(?:\[|$)/);
             if (recMatch) {
               setRecommendations(prev => [...prev, {
                 text: recMatch[1].trim(),
                 timestamp: new Date(timestamp).toLocaleTimeString(),
-                type: logMessage.includes('manual') ? 'warning' : 'info'
+                type: line.includes('manual') ? 'warning' : 'info'
               }]);
             }
           }
           
           let agentType = null;
-          let displayMessage = logMessage;
+          let displayMessage = line;
           
           // Detect agent by prefix
-          if (logMessage.includes('[DATA_AGENT]')) {
+          if (line.includes('[DATA_AGENT]')) {
             agentType = 'data';
             setCurrentAgent('data');
             setActiveTab('data');
             setWorkflowStages(prev => ({ ...prev, data: 'in-progress' }));
             setStageProgress(prev => ({ ...prev, data: Math.min(prev.data + 15, 90) }));
-            displayMessage = logMessage.replace('[DATA_AGENT]', '').trim();
+            displayMessage = line.replace('[DATA_AGENT]', '').trim();
             
-            const docMatch = logMessage.match(/(\d+)\s+document/i);
+            const docMatch = line.match(/(\d+)\s+document/i);
             if (docMatch) {
               setLiveMetrics(prev => ({ ...prev, totalDocuments: parseInt(docMatch[1]) }));
             }
-          } else if (logMessage.includes('[MATCHING_AGENT]')) {
+          } else if (line.includes('[MATCHING_AGENT]')) {
             agentType = 'matching';
             setCurrentAgent('matching');
             setActiveTab('matching');
             setWorkflowStages(prev => ({ ...prev, data: 'completed', matching: 'in-progress' }));
             setStageProgress(prev => ({ ...prev, data: 100, matching: Math.min(prev.matching + 20, 90) }));
-            displayMessage = logMessage.replace('[MATCHING_AGENT]', '').trim();
+            displayMessage = line.replace('[MATCHING_AGENT]', '').trim();
             
-            const confMatch = logMessage.match(/(\d+\.?\d*)%/);
+            const confMatch = line.match(/(\d+\.?\d*)%/);
             if (confMatch) {
               setLiveMetrics(prev => ({ ...prev, currentConfidence: parseFloat(confMatch[1]) }));
             }
-          } else if (logMessage.includes('[CATEGORIZATION_AGENT]')) {
+          } else if (line.includes('[CATEGORIZATION_AGENT]')) {
             agentType = 'categorization';
             setCurrentAgent('categorization');
             setActiveTab('categorization');
             setWorkflowStages(prev => ({ ...prev, matching: 'completed', categorization: 'in-progress' }));
             setStageProgress(prev => ({ ...prev, matching: 100, categorization: Math.min(prev.categorization + 25, 90) }));
-            displayMessage = logMessage.replace('[CATEGORIZATION_AGENT]', '').trim();
-          } else if (logMessage.includes('[ORCHESTRATOR]')) {
+            displayMessage = line.replace('[CATEGORIZATION_AGENT]', '').trim();
+          } else if (line.includes('[ORCHESTRATOR]')) {
             agentType = 'orchestrator';
-            displayMessage = logMessage.replace('[ORCHESTRATOR]', '').trim();
+            displayMessage = line.replace('[ORCHESTRATOR]', '').trim();
           } else {
             return; // Skip untagged messages
           }
@@ -393,6 +459,7 @@ function App() {
             ...prev,
             [agentType]: [...prev[agentType], logEntry]
           }));
+          });
         }
       );
 
@@ -623,6 +690,17 @@ function App() {
 
         {activePage === 2 && (
         <div className="logs-section">
+          {/* Agent Workflow Visualization */}
+          <AgentWorkflowVisualization
+            workflowStages={workflowStages}
+            results={results}
+            matchingResults={matchingResults}
+            matchingDetails={matchingDetails}
+            liveMetrics={liveMetrics}
+            agentLogs={agentLogs}
+            processingStartTime={startTimeRef.current}
+          />
+          
           <h3>Processing Logs</h3>
           
           <div className="log-tabs">
@@ -710,35 +788,37 @@ function App() {
               </div>
             </div>
             
-            <div className="results-details">
-              <div className="details-section">
-                <h4>Deduction Information</h4>
-                <div className="details-grid">
-                  <div className="detail-item">
-                    <span className="detail-label">Deduction ID</span>
-                    <span className="detail-value">{results.deductionId}</span>
-                  </div>
-                  <div className="detail-item">
-                    <span className="detail-label">Deduction Reference</span>
-                    <span className="detail-value">{results.deductionRef}</span>
-                  </div>
-                  <div className="detail-item">
-                    <span className="detail-label">Deal Sheet Reference</span>
-                    <span className="detail-value">{results.dealSheet}</span>
+            <div className="results-details compact">
+              <div className="details-row">
+                <div className="details-section">
+                  <h4>Deduction Information</h4>
+                  <div className="details-grid">
+                    <div className="detail-item">
+                      <span className="detail-label">Deduction ID</span>
+                      <span className="detail-value">{results.deductionId}</span>
+                    </div>
+                    <div className="detail-item">
+                      <span className="detail-label">Deduction Reference</span>
+                      <span className="detail-value">{results.deductionRef}</span>
+                    </div>
+                    <div className="detail-item">
+                      <span className="detail-label">Deal Sheet Reference</span>
+                      <span className="detail-value">{results.dealSheet}</span>
+                    </div>
                   </div>
                 </div>
-              </div>
-              
-              <div className="details-section">
-                <h4>Business Partners</h4>
-                <div className="details-grid">
-                  <div className="detail-item">
-                    <span className="detail-label">Retailer</span>
-                    <span className="detail-value">{results.retailer}</span>
-                  </div>
-                  <div className="detail-item">
-                    <span className="detail-label">Manufacturer</span>
-                    <span className="detail-value">{results.manufacturer}</span>
+                
+                <div className="details-section">
+                  <h4>Business Partners</h4>
+                  <div className="details-grid">
+                    <div className="detail-item">
+                      <span className="detail-label">Retailer</span>
+                      <span className="detail-value">{results.retailer}</span>
+                    </div>
+                    <div className="detail-item">
+                      <span className="detail-label">Manufacturer</span>
+                      <span className="detail-value">{results.manufacturer}</span>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -1047,33 +1127,6 @@ function App() {
             </div>
 
             <div className="decision-details">
-              <h4>Validation Summary</h4>
-              <div className="validation-checks">
-                <div className={`check-item ${matchingResults?.status === 'auto_matched' ? 'passed' : 'failed'}`}>
-                  <span className="check-icon">{matchingResults?.status === 'auto_matched' ? '✓' : '✗'}</span>
-                  <span className="check-label">Three-Way Match</span>
-                  <span className="check-status">{matchingResults?.status?.replace(/_/g, ' ') || 'N/A'}</span>
-                </div>
-                
-                <div className={`check-item ${matchingDetails.amountVerification?.verification_status === 'approved' ? 'passed' : 'failed'}`}>
-                  <span className="check-icon">{matchingDetails.amountVerification?.verification_status === 'approved' ? '✓' : '✗'}</span>
-                  <span className="check-label">Amount Verification</span>
-                  <span className="check-status">{matchingDetails.amountVerification?.verification_status || 'N/A'}</span>
-                </div>
-                
-                <div className={`check-item ${matchingDetails.agreementMatch?.status === 'found' && matchingDetails.agreementMatch?.confidence >= 85 ? 'passed' : 'failed'}`}>
-                  <span className="check-icon">{matchingDetails.agreementMatch?.status === 'found' && matchingDetails.agreementMatch?.confidence >= 85 ? '✓' : '✗'}</span>
-                  <span className="check-label">Agreement Match</span>
-                  <span className="check-status">{matchingDetails.agreementMatch?.confidence || 0}% confidence</span>
-                </div>
-                
-                <div className={`check-item ${matchingDetails.salesMatch?.confidence >= 75 ? 'passed' : 'failed'}`}>
-                  <span className="check-icon">{matchingDetails.salesMatch?.confidence >= 75 ? '✓' : '✗'}</span>
-                  <span className="check-label">Sales Match</span>
-                  <span className="check-status">{matchingDetails.salesMatch?.confidence || 0}% confidence</span>
-                </div>
-              </div>
-
               {matchingDetails.finalDecision.reason && (
                 <div className="decision-reason">
                   <strong>Decision Reason:</strong> {matchingDetails.finalDecision.reason}
