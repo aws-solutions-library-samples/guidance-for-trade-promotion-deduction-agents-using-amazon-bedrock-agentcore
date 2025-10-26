@@ -6,6 +6,9 @@ from decimal import Decimal
 import uuid
 from datetime import datetime
 from typing import Dict
+from urllib.parse import urlparse
+from botocore.exceptions import ClientError
+import os
 
 def get_reference_data(table_name: str, key: str):
     """Helper function to retrieve reference data from DynamoDB or local config"""
@@ -26,6 +29,41 @@ def get_reference_data(table_name: str, key: str):
         except Exception:
             return {}
 
+def _validate_s3_uri(s3_uri: str) -> tuple:
+    """Validate S3 URI and extract bucket/prefix safely"""
+    import re
+    from urllib.parse import urlparse
+    from botocore.exceptions import ClientError
+    
+    # Validate S3 URI format
+    if not re.match(r'^s3://[a-z0-9][a-z0-9\-]{1,61}[a-z0-9](/.*)?$', s3_uri, re.IGNORECASE):
+        raise ValueError(f"Invalid S3 URI format: {s3_uri}")
+    
+    parsed = urlparse(s3_uri)
+    if parsed.scheme != 's3':
+        raise ValueError("Only s3:// URIs are allowed")
+    
+    bucket = parsed.netloc
+    prefix = parsed.path.lstrip('/')
+    
+    # Prevent path traversal
+    if '..' in prefix or prefix.startswith('/'):
+        raise ValueError("Invalid path in S3 URI - path traversal detected")
+    
+    # Validate bucket exists and is accessible
+    s3 = boto3.client('s3')
+    try:
+        s3.head_bucket(Bucket=bucket)
+    except ClientError as e:
+        error_code = e.response['Error']['Code']
+        if error_code == '403':
+            raise ValueError(f"Access denied to bucket: {bucket}")
+        elif error_code == '404':
+            raise ValueError(f"Bucket does not exist: {bucket}")
+        raise ValueError(f"Cannot access bucket {bucket}: {str(e)}")
+    
+    return bucket, prefix
+
 @tool
 def document_processor(s3_uri: str) -> str:
     """
@@ -39,8 +77,7 @@ def document_processor(s3_uri: str) -> str:
     """
     s3 = boto3.client('s3')
     try:
-        bucket = s3_uri.replace('s3://', '').split('/')[0]
-        prefix = '/'.join(s3_uri.replace('s3://', '').split('/')[1:])
+        bucket, prefix = _validate_s3_uri(s3_uri)
         
         # Get document patterns from DynamoDB config
         doc_patterns = {
