@@ -57,6 +57,7 @@ function App() {
     categorization: 'pending',
     complete: 'pending'
   });
+  const [workflowSessionId, setWorkflowSessionId] = useState(null);
   const [stageProgress, setStageProgress] = useState({
     data: 0,
     matching: 0,
@@ -118,7 +119,7 @@ function App() {
     if (!user) return;
     try {
       console.log('Loading latest deduction...');
-      const data = await getLatestDeduction(user);
+      const data = await getLatestDeduction(user, workflowSessionId);
       console.log('Loaded data:', data);
       if (data) {
         setResults({
@@ -148,11 +149,28 @@ function App() {
             decision: finalDecision.status || 'PENDING'
           });
           
+          const agreementMatch = mr.three_way_match?.agreement_match || {};
+          const salesMatch = mr.three_way_match?.sales_match || {};
+          const deductionMatch = mr.three_way_match?.deduction_match || {};
+          const validationDetails = mr.three_way_match?.validation_details || {};
+          
           setMatchingDetails({
-            agreementMatch: mr.three_way_match?.agreement_match || {},
-            salesMatch: mr.three_way_match?.sales_match || {},
-            deductionMatch: mr.three_way_match?.deduction_match || {},
-            validationDetails: mr.three_way_match?.validation_details || {},
+            agreementMatch: {
+              status: agreementMatch.status || 'UNKNOWN',
+              confidence: parseFloat(agreementMatch.confidence) || 0
+            },
+            salesMatch: {
+              status: salesMatch.status || 'UNKNOWN',
+              confidence: parseFloat(salesMatch.confidence) || 0
+            },
+            deductionMatch: {
+              status: deductionMatch.status || 'UNKNOWN',
+              confidence: parseFloat(deductionMatch.confidence) || 0
+            },
+            validationDetails: {
+              criteria_passed: validationDetails.criteria_passed || finalDecision.criteria_passed || '0/4',
+              deduction_calculation: validationDetails.deduction_calculation || {}
+            },
             amountVerification: mr.amount_verification || {},
             finalDecision: finalDecision
           });
@@ -366,7 +384,7 @@ function App() {
           }
           
           // Skip empty or very short messages
-          if (!parsedMessage || parsedMessage.length < 10) return;
+          if (!parsedMessage || typeof parsedMessage !== 'string' || parsedMessage.length < 10) return;
           
           // Split multi-line messages and process each line
           const lines = parsedMessage.split('\n').filter(line => line.trim().length > 0);
@@ -379,33 +397,44 @@ function App() {
           if (line.includes('[ORCHESTRATOR]')) {
             if (line.includes('🔄 PROCESSING') || line.includes('🔄 DELEGATING')) {
               setWorkflowStages(prev => ({ ...prev, orchestrator: 'processing' }));
-            } else if (line.includes('✅ SUCCESS')) {
-              setWorkflowStages(prev => ({ ...prev, orchestrator: 'complete', complete: 'complete' }));
             }
           }
           
           if (line.includes('[DATA_AGENT]')) {
             if (line.includes('🔄 PROCESSING')) {
-              setWorkflowStages(prev => ({ ...prev, data: 'processing', orchestrator: 'complete' }));
-            } else if (line.includes('✅') && (line.includes('EXTRACTION_COMPLETE') || line.includes('COMPLETE'))) {
+              setWorkflowStages(prev => ({ ...prev, data: 'processing' }));
+            } else if (line.includes('DEDUCTION_ID:')) {
               setWorkflowStages(prev => ({ ...prev, data: 'complete' }));
+            } else if (line.includes('WORKFLOW_SESSION_ID:')) {
+              const sessionId = line.split('WORKFLOW_SESSION_ID:')[1].trim();
+              setWorkflowSessionId(sessionId);
+              console.log('Workflow Session ID:', sessionId);
+              setLogs(prev => [...prev, { 
+                message: `🔑 Session: ${sessionId}`, 
+                type: 'info', 
+                timestamp: new Date().toLocaleTimeString() 
+              }]);
             }
           }
           
           if (line.includes('[MATCHING_AGENT]')) {
-            if (line.includes('🔄 PROCESSING')) {
-              setWorkflowStages(prev => ({ ...prev, matching: 'processing', data: 'complete' }));
-            } else if (line.includes('✅') && (line.includes('MATCH_COMPLETE') || line.includes('COMPLETE'))) {
+            if (line.includes('🔄 PROCESSING') || line.includes('🔄 MATCHING')) {
+              setWorkflowStages(prev => ({ ...prev, matching: 'processing' }));
+            } else if (line.includes('Three-way validation complete')) {
               setWorkflowStages(prev => ({ ...prev, matching: 'complete' }));
             }
           }
           
           if (line.includes('[CATEGORIZATION_AGENT]')) {
-            if (line.includes('🔄 PROCESSING')) {
-              setWorkflowStages(prev => ({ ...prev, categorization: 'processing', matching: 'complete' }));
-            } else if (line.includes('✅') && (line.includes('CATEGORY_COMPLETE') || line.includes('COMPLETE'))) {
+            if (line.includes('🔄 CATEGORIZING') || line.includes('🔄 STORING')) {
+              setWorkflowStages(prev => ({ ...prev, categorization: 'processing' }));
+            } else if (line.includes('Categorization complete and stored')) {
               setWorkflowStages(prev => ({ ...prev, categorization: 'complete' }));
             }
+          }
+          
+          if (line.includes('[ORCHESTRATOR]') && line.includes('Workflow completed successfully')) {
+            setWorkflowStages(prev => ({ ...prev, orchestrator: 'complete' }));
           }
           
           // Extract recommendations

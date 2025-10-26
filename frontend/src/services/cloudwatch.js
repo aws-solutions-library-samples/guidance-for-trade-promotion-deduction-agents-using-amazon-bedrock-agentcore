@@ -5,10 +5,7 @@ const REGION = 'us-east-1';
 const USER_POOL_ID = 'us-east-1_91mGa0Heo';
 const IDENTITY_POOL_ID = 'us-east-1:71d94ec2-ef57-4206-81de-eabcf54a92f5';
 const LOG_GROUPS = [
-  '/aws/bedrock-agentcore/runtimes/orchestrator_agentcore-I0g6Ge8xM5-DEFAULT',
-  '/aws/bedrock-agentcore/runtimes/data_agent_agentcore-bB8xO4DNeY-DEFAULT',
-  '/aws/bedrock-agentcore/runtimes/matching_agent_agentcore-IuKzw595Yl-DEFAULT',
-  '/aws/bedrock-agentcore/runtimes/categorization_agent-qf1EhMCYgR-DEFAULT'
+  '/aws/bedrock-agentcore/runtimes/orchestrator_agentcore-I0g6Ge8xM5-DEFAULT'
 ];
 
 export const pollCloudWatchLogs = async (cognitoUser, onLogEntry, startTime, sessionId) => {

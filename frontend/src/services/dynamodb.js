@@ -7,7 +7,7 @@ const TABLE_NAME = 'trade-promotion-deductions';
 const USER_POOL_ID = 'us-east-1_91mGa0Heo';
 const IDENTITY_POOL_ID = 'us-east-1:71d94ec2-ef57-4206-81de-eabcf54a92f5';
 
-export const getLatestDeduction = async (cognitoUser) => {
+export const getLatestDeduction = async (cognitoUser, workflowSessionId = null) => {
   return new Promise((resolve, reject) => {
     cognitoUser.getSession(async (err, session) => {
       if (err) return reject(err);
@@ -26,15 +26,20 @@ export const getLatestDeduction = async (cognitoUser) => {
 
       try {
         const command = new ScanCommand({
-          TableName: TABLE_NAME,
-          Limit: 50
+          TableName: TABLE_NAME
         });
 
         const response = await client.send(command);
         
         if (response.Items && response.Items.length > 0) {
           // Get the most recent item by created_timestamp
-          const items = response.Items.map(item => unmarshall(item));
+          let items = response.Items.map(item => unmarshall(item));
+          
+          // Filter by workflow_session_id if provided
+          if (workflowSessionId) {
+            items = items.filter(item => item.workflow_session_id === workflowSessionId);
+          }
+          
           items.sort((a, b) => new Date(b.created_timestamp) - new Date(a.created_timestamp));
           resolve(items[0]);
         } else {

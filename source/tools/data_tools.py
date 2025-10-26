@@ -404,6 +404,11 @@ def dynamodb_storage(data: str) -> str:
                 # For missing manufacturer, use "UNKNOWN" to prevent GSI errors  
                 converted_data[gsi_field] = "UNKNOWN"
         
+        # Add workflow session ID if available
+        workflow_session_id = os.environ.get('WORKFLOW_SESSION_ID')
+        if workflow_session_id:
+            converted_data['workflow_session_id'] = workflow_session_id
+        
         table.put_item(Item=converted_data)
         
         storage_result = {

@@ -46,16 +46,16 @@ const AgentWorkflowVisualization = ({
     <div className="agent-workflow-visualization">
       <h3>Agent Workflow Status</h3>
       
-      <div className="workflow-container">
+      <div className="workflow-container vertical">
         {/* Orchestrator Agent */}
-        <div className="agent-card">
+        <div className="agent-card orchestrator-card">
           <div className="agent-header">
             <span className="agent-icon">{getAgentStatus('orchestrator').icon}</span>
-            <h4>ORCHESTRATOR</h4>
+            <h4>ORCHESTRATOR AGENT</h4>
           </div>
           <div className="agent-data">
             <div className="data-row">
-              <span className="label">Session:</span>
+              <span className="label">Session ID:</span>
               <span className="value">{results?.deductionId?.substring(0, 8) || '---'}</span>
             </div>
             <div className="data-row">
@@ -73,179 +73,141 @@ const AgentWorkflowVisualization = ({
           </div>
         </div>
 
-        <div className="arrow">→</div>
+        <div className="arrow vertical-arrow">↓</div>
 
-        {/* Data Agent */}
-        <div className="agent-card">
-          <div className="agent-header">
-            <span className="agent-icon">{getAgentStatus('data').icon}</span>
-            <h4>DATA AGENT</h4>
+        {/* Tools Row */}
+        <div className="tools-row">
+          {/* Data Extraction Tool */}
+          <div className="agent-card tool-card">
+            <div className="agent-header">
+              <span className="agent-icon">{getAgentStatus('data').icon}</span>
+              <h4>DATA EXTRACTION</h4>
+            </div>
+            <div className="agent-data">
+              <div className="data-row">
+                <span className="label">Documents:</span>
+                <span className="value">{results?.documentCount || 0}/4</span>
+              </div>
+              <div className="data-row">
+                <span className="label">Retailer:</span>
+                <span className="value">{results?.retailer || '---'}</span>
+              </div>
+              <div className="data-row">
+                <span className="label">Amount:</span>
+                <span className="value">${results?.amount?.toLocaleString() || '---'}</span>
+              </div>
+              <div className="data-row">
+                <span className="label">Promotion:</span>
+                <span className="value">{results?.promotionName || '---'}</span>
+              </div>
+              <div className="data-row">
+                <span className="label">SKU:</span>
+                <span className="value">{results?.productSku || '---'}</span>
+              </div>
+              <div className="data-row">
+                <span className="label">Deal Sheet:</span>
+                <span className="value">{results?.dealSheet || '---'}</span>
+              </div>
+            </div>
           </div>
-          <div className="agent-data">
-            <div className="data-row">
-              <span className="label">Documents:</span>
-              <span className="value">{results?.documentCount || 0}/4</span>
+
+          {/* Three-Way Matching Tool */}
+          <div className="agent-card tool-card">
+            <div className="agent-header">
+              <span className="agent-icon">{getAgentStatus('matching').icon}</span>
+              <h4>THREE-WAY MATCHING</h4>
             </div>
-            <div className="data-row">
-              <span className="label">Retailer:</span>
-              <span className="value">{results?.retailer || '---'}</span>
+            <div className="agent-data">
+              <div className="data-row">
+                <span className="label">Confidence:</span>
+                <span className="value">{matchingResults?.confidence ? `${matchingResults.confidence}%` : '---%'}</span>
+              </div>
+              <div className="data-row">
+                <span className="label">Agreement:</span>
+                <span className="value">
+                  {matchingDetails?.agreementMatch?.status ? 
+                    `${['found', 'MATCH'].includes(matchingDetails.agreementMatch.status) ? '✅' : '❌'} ${matchingDetails.agreementMatch.confidence || '--'}%` : 
+                    '---'
+                  }
+                </span>
+              </div>
+              <div className="data-row">
+                <span className="label">Sales Match:</span>
+                <span className="value">
+                  {matchingDetails?.salesMatch?.status ? 
+                    `${['found', 'estimated_match', 'MATCH'].includes(matchingDetails.salesMatch.status) ? '✅' : '❌'} ${matchingDetails.salesMatch.confidence || '--'}%` : 
+                    '---'
+                  }
+                </span>
+              </div>
+              <div className="data-row">
+                <span className="label">Deduction:</span>
+                <span className="value">
+                  {matchingDetails?.validationDetails?.deduction_calculation?.status === 'valid' ? '✅ valid' :
+                   matchingDetails?.deductionMatch?.status ? 
+                    `${['found', 'MATCH'].includes(matchingDetails.deductionMatch.status) ? '✅' : '❌'} ${matchingDetails.deductionMatch.confidence || '--'}%` : 
+                    '---'
+                  }
+                </span>
+              </div>
+              <div className="data-row">
+                <span className="label">Criteria:</span>
+                <span className="value">
+                  {matchingDetails?.validationDetails?.criteria_passed ? 
+                    `${matchingDetails.validationDetails.criteria_passed} passed` : 
+                    '---'
+                  }
+                </span>
+              </div>
+              <div className="data-row">
+                <span className="label">Auto-Match:</span>
+                <span className="value">
+                  {matchingResults?.decision === 'auto_matched' ? '✅ Yes' : 
+                   matchingResults?.decision === 'manual_review' ? '❌ No' : '---'}
+                </span>
+              </div>
             </div>
-            <div className="data-row">
-              <span className="label">Amount:</span>
-              <span className="value">${results?.amount?.toLocaleString() || '---'}</span>
+          </div>
+
+          {/* Categorization Tool */}
+          <div className="agent-card tool-card">
+            <div className="agent-header">
+              <span className="agent-icon">{getAgentStatus('categorization').icon}</span>
+              <h4>CATEGORIZATION</h4>
             </div>
-            <div className="data-row">
-              <span className="label">Promotion:</span>
-              <span className="value">{results?.promotionName || '---'}</span>
-            </div>
-            <div className="data-row">
-              <span className="label">SKU:</span>
-              <span className="value">{results?.productSku || '---'}</span>
-            </div>
-            <div className="data-row">
-              <span className="label">Deal Sheet:</span>
-              <span className="value">{results?.dealSheet || '---'}</span>
+            <div className="agent-data">
+              <div className="data-row">
+                <span className="label">Category:</span>
+                <span className="value">{results?.promotionType || '---'}</span>
+              </div>
+              <div className="data-row">
+                <span className="label">Decision:</span>
+                <span className="value">
+                  {matchingResults?.decision === 'auto_matched' ? 'Auto-Matched' :
+                   matchingResults?.decision === 'manual_review' ? 'Manual Review' :
+                   matchingResults?.decision === 'rejected' ? 'Rejected' : '---'}
+                </span>
+              </div>
+              <div className="data-row">
+                <span className="label">Risk Level:</span>
+                <span className="value">
+                  {matchingResults?.confidence >= 90 ? 'Low Risk' :
+                   matchingResults?.confidence >= 70 ? 'Medium Risk' :
+                   matchingResults?.confidence > 0 ? 'High Risk' : '---'}
+                </span>
+              </div>
+              <div className="data-row">
+                <span className="label">Final Score:</span>
+                <span className="value">
+                  {matchingResults?.confidence ? 
+                    (matchingResults.confidence >= 90 ? 'High' :
+                     matchingResults.confidence >= 70 ? 'Medium' : 'Low') : '---'}
+                </span>
+              </div>
             </div>
           </div>
         </div>
 
-        <div className="arrow">→</div>
-
-        {/* Matching Agent */}
-        <div className="agent-card">
-          <div className="agent-header">
-            <span className="agent-icon">{getAgentStatus('matching').icon}</span>
-            <h4>MATCHING AGENT</h4>
-          </div>
-          <div className="agent-data">
-            <div className="data-row">
-              <span className="label">Confidence:</span>
-              <span className="value">{matchingResults?.confidence ? `${matchingResults.confidence}%` : '---%'}</span>
-            </div>
-            <div className="data-row">
-              <span className="label">Agreement:</span>
-              <span className="value">
-                {matchingDetails?.agreementMatch?.status ? 
-                  `${matchingDetails.agreementMatch.status === 'MATCH' ? '✅' : '❌'} ${matchingDetails.agreementMatch.confidence || '--'}%` : 
-                  '---'
-                }
-              </span>
-            </div>
-            <div className="data-row">
-              <span className="label">Sales Match:</span>
-              <span className="value">
-                {matchingDetails?.salesMatch?.status ? 
-                  `${matchingDetails.salesMatch.status === 'MATCH' ? '✅' : '❌'} ${matchingDetails.salesMatch.confidence || '--'}%` : 
-                  '---'
-                }
-              </span>
-            </div>
-            <div className="data-row">
-              <span className="label">Deduction:</span>
-              <span className="value">
-                {matchingDetails?.deductionMatch?.status ? 
-                  `${matchingDetails.deductionMatch.status === 'MATCH' ? '✅' : '❌'} ${matchingDetails.deductionMatch.confidence || '--'}%` : 
-                  '---'
-                }
-              </span>
-            </div>
-            <div className="data-row">
-              <span className="label">Criteria:</span>
-              <span className="value">
-                {matchingDetails?.validationDetails?.criteria_passed ? 
-                  `${matchingDetails.validationDetails.criteria_passed}/4 passed` : 
-                  '---'
-                }
-              </span>
-            </div>
-            <div className="data-row">
-              <span className="label">Auto-Match:</span>
-              <span className="value">
-                {matchingResults?.decision === 'auto_matched' ? '✅ Yes' : 
-                 matchingResults?.decision === 'manual_review' ? '❌ No' : '---'}
-              </span>
-            </div>
-          </div>
-        </div>
-
-        <div className="arrow">→</div>
-
-        {/* Categorization Agent */}
-        <div className="agent-card">
-          <div className="agent-header">
-            <span className="agent-icon">{getAgentStatus('categorization').icon}</span>
-            <h4>CATEGORIZATION</h4>
-          </div>
-          <div className="agent-data">
-            <div className="data-row">
-              <span className="label">Category:</span>
-              <span className="value">{results?.promotionType || '---'}</span>
-            </div>
-            <div className="data-row">
-              <span className="label">Decision:</span>
-              <span className="value">
-                {matchingResults?.decision === 'auto_matched' ? 'Auto-Matched' :
-                 matchingResults?.decision === 'manual_review' ? 'Manual Review' :
-                 matchingResults?.decision === 'rejected' ? 'Rejected' : '---'}
-              </span>
-            </div>
-            <div className="data-row">
-              <span className="label">Risk Level:</span>
-              <span className="value">
-                {matchingResults?.confidence >= 90 ? 'Low Risk' :
-                 matchingResults?.confidence >= 70 ? 'Medium Risk' :
-                 matchingResults?.confidence > 0 ? 'High Risk' : '---'}
-              </span>
-            </div>
-            <div className="data-row">
-              <span className="label">Business Unit:</span>
-              <span className="value">Retail Operations</span>
-            </div>
-            <div className="data-row">
-              <span className="label">Final Score:</span>
-              <span className="value">
-                {matchingResults?.confidence ? 
-                  (matchingResults.confidence >= 90 ? 'High' :
-                   matchingResults.confidence >= 70 ? 'Medium' : 'Low') : '---'}
-              </span>
-            </div>
-            <div className="data-row">
-              <span className="label">Status:</span>
-              <span className="value">
-                {matchingResults?.status === 'COMPLETE' ? 'Approved' :
-                 matchingResults?.status === 'PROCESSING' ? 'Processing' : 
-                 results?.status === 'stored' ? 'Complete' : '---'}
-              </span>
-            </div>
-          </div>
-        </div>
-
-        <div className="arrow">→</div>
-
-        {/* Complete Status */}
-        <div className="agent-card complete-card">
-          <div className="agent-header">
-            <span className="agent-icon">{getAgentStatus('complete').icon}</span>
-            <h4>COMPLETE</h4>
-          </div>
-          <div className="agent-data">
-            <div className="data-row">
-              <span className="label">Total Time:</span>
-              <span className="value">{getProcessingTime()}</span>
-            </div>
-            <div className="data-row">
-              <span className="label">Final Status:</span>
-              <span className="value">
-                {workflowStages.complete === 'complete' ? 'Success' : 
-                 workflowStages.complete === 'error' ? 'Failed' : 'In Progress'}
-              </span>
-            </div>
-            <div className="data-row">
-              <span className="label">Deduction ID:</span>
-              <span className="value">{results?.deductionId || '---'}</span>
-            </div>
-          </div>
-        </div>
       </div>
     </div>
   );

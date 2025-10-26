@@ -43,6 +43,7 @@ def matching_agent(deduction_id: str) -> str:
         # Fetch deduction data from DynamoDB
         dynamodb = boto3.resource('dynamodb', region_name='us-east-1')
         table = dynamodb.Table('trade-promotion-deductions')
+        status_table = dynamodb.Table('AgentWorkflowStatus')
         
         response = table.get_item(Key={'deduction_id': deduction_id})
         if 'Item' not in response:
@@ -52,6 +53,19 @@ def matching_agent(deduction_id: str) -> str:
         
         print(f"[MATCHING_AGENT] ✅ FETCHED: Deduction data retrieved successfully")
         deduction_data = response['Item']
+        
+        # Update status to matching
+        try:
+            status_table.update_item(
+                Key={'workflow_id': deduction_id},
+                UpdateExpression='SET #status = :status, current_step = :step',
+                ExpressionAttributeNames={'#status': 'status'},
+                ExpressionAttributeValues={':status': 'IN_PROGRESS', ':step': 'matching'}
+            )
+            print(f"[MATCHING_AGENT] 📊 STATUS: Updated to IN_PROGRESS/matching")
+        except Exception as e:
+            print(f"[MATCHING_AGENT] ⚠️ WARNING: Status update failed: {str(e)}")
+        
         processed_data = json.dumps(deduction_data, default=str)
         
         # Create a model instance using the configuration
@@ -74,14 +88,19 @@ def matching_agent(deduction_id: str) -> str:
         query = f"Perform three-way matching validation on: {processed_data}. Use auto_match_deductions for comprehensive analysis."
         response = matcher(query)
         
-        # Extract key metrics for single-line summary
-        result_text = str(response.message)
-        if ("criteria_passed=4/4" in result_text or "4/4" in result_text) and ("auto_matched" in result_text.lower() or "auto-matched" in result_text.lower()):
-            print("[MATCHING_AGENT] ✅ MATCH_COMPLETE: criteria=4/4 | confidence=high | status=auto_matched")
-        else:
-            print("[MATCHING_AGENT] ⚠️ MATCH_COMPLETE: criteria=partial | status=manual_review")
+        # Update status to completed
+        try:
+            status_table.update_item(
+                Key={'workflow_id': deduction_id},
+                UpdateExpression='SET #status = :status, matching_result = :result',
+                ExpressionAttributeNames={'#status': 'status'},
+                ExpressionAttributeValues={':status': 'IN_PROGRESS', ':result': str(response.message)[:500]}
+            )
+            print(f"[MATCHING_AGENT] 📊 STATUS: Updated with matching result")
+        except Exception as e:
+            print(f"[MATCHING_AGENT] ⚠️ WARNING: Status update failed: {str(e)}")
         
-        return result_text
+        return str(response.message)
     except Exception as e:
         error_msg = f"Error in three-way matching: {str(e)}"
         print(f"[MATCHING_AGENT] ❌ ERROR: {error_msg}")

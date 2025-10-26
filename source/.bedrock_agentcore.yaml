@@ -1,10 +1,11 @@
-default_agent: orchestrator_agentcore
+default_agent: matching_agent_agentcore
 agents:
   orchestrator_agentcore:
     name: orchestrator_agentcore
     entrypoint: orchestrator_agentcore.py
     platform: linux/arm64
     container_runtime: none
+    source_path: null
     aws:
       execution_role: arn:aws:iam::782267171941:role/AmazonBedrockAgentCoreSDKRuntime-us-east-1-0ef33297d1
       execution_role_auto_create: false
@@ -14,6 +15,7 @@ agents:
       ecr_auto_create: false
       network_configuration:
         network_mode: PUBLIC
+        network_mode_config: null
       protocol_configuration:
         server_protocol: HTTP
       observability:
@@ -21,7 +23,7 @@ agents:
     bedrock_agentcore:
       agent_id: orchestrator_agentcore-I0g6Ge8xM5
       agent_arn: arn:aws:bedrock-agentcore:us-east-1:782267171941:runtime/orchestrator_agentcore-I0g6Ge8xM5
-      agent_session_id: null
+      agent_session_id: 92a7eaa9-12db-42bc-9096-91024c488f0a
     codebuild:
       project_name: bedrock-agentcore-orchestrator_agentcore-builder
       execution_role: arn:aws:iam::782267171941:role/AmazonBedrockAgentCoreSDKCodeBuild-us-east-1-0ef33297d1
@@ -33,6 +35,7 @@ agents:
       memory_name: orchestrator_agentcore_memory
       event_expiry_days: 30
       first_invoke_memory_check_done: false
+      was_created_by_toolkit: false
     authorizer_configuration: null
     request_header_configuration: null
     oauth_configuration: null
@@ -41,6 +44,7 @@ agents:
     entrypoint: data_agent_agentcore.py
     platform: linux/arm64
     container_runtime: none
+    source_path: null
     aws:
       execution_role: arn:aws:iam::782267171941:role/AmazonBedrockAgentCoreSDKRuntime-us-east-1-40a144ae86
       execution_role_auto_create: false
@@ -50,6 +54,7 @@ agents:
       ecr_auto_create: false
       network_configuration:
         network_mode: PUBLIC
+        network_mode_config: null
       protocol_configuration:
         server_protocol: HTTP
       observability:
@@ -69,14 +74,16 @@ agents:
       memory_name: data_agent_agentcore_mem
       event_expiry_days: 30
       first_invoke_memory_check_done: false
+      was_created_by_toolkit: false
     authorizer_configuration: null
     request_header_configuration: null
     oauth_configuration: null
   matching_agent_agentcore:
     name: matching_agent_agentcore
-    entrypoint: matching_agent_agentcore.py
+    entrypoint: /Users/dxconnel/Code/Trade/guidance-for-trade-promotion-deduction-agents-using-amazon-bedrock-agentcore-main/source/matching_agent_agentcore.py
     platform: linux/arm64
     container_runtime: none
+    source_path: /Users/dxconnel/Code/Trade/guidance-for-trade-promotion-deduction-agents-using-amazon-bedrock-agentcore-main/source
     aws:
       execution_role: arn:aws:iam::782267171941:role/AmazonBedrockAgentCoreSDKRuntime-us-east-1-79c7357013
       execution_role_auto_create: false
@@ -86,6 +93,7 @@ agents:
       ecr_auto_create: false
       network_configuration:
         network_mode: PUBLIC
+        network_mode_config: null
       protocol_configuration:
         server_protocol: HTTP
       observability:
@@ -105,6 +113,7 @@ agents:
       memory_name: matching_agent_agentcore_mem
       event_expiry_days: 30
       first_invoke_memory_check_done: false
+      was_created_by_toolkit: false
     authorizer_configuration: null
     request_header_configuration: null
     oauth_configuration: null
@@ -113,6 +122,7 @@ agents:
     entrypoint: categorization_agent_agentcore.py
     platform: linux/arm64
     container_runtime: none
+    source_path: null
     aws:
       execution_role: arn:aws:iam::782267171941:role/AmazonBedrockAgentCoreSDKRuntime-us-east-1-4e8c0eb730
       execution_role_auto_create: false
@@ -122,6 +132,7 @@ agents:
       ecr_auto_create: false
       network_configuration:
         network_mode: PUBLIC
+        network_mode_config: null
       protocol_configuration:
         server_protocol: HTTP
       observability:
@@ -141,6 +152,7 @@ agents:
       memory_name: categorization_agent_agentcore_mem
       event_expiry_days: 30
       first_invoke_memory_check_done: false
+      was_created_by_toolkit: false
     authorizer_configuration: null
     request_header_configuration: null
     oauth_configuration: null
@@ -149,6 +161,7 @@ agents:
     entrypoint: categorization_agent_agentcore.py
     platform: linux/arm64
     container_runtime: none
+    source_path: null
     aws:
       execution_role: arn:aws:iam::782267171941:role/AmazonBedrockAgentCoreSDKRuntime-us-east-1-2cc000ee8a
       execution_role_auto_create: false
@@ -158,6 +171,7 @@ agents:
       ecr_auto_create: false
       network_configuration:
         network_mode: PUBLIC
+        network_mode_config: null
       protocol_configuration:
         server_protocol: HTTP
       observability:
@@ -177,6 +191,7 @@ agents:
       memory_name: categorization_agent_memory
       event_expiry_days: 30
       first_invoke_memory_check_done: false
+      was_created_by_toolkit: false
     authorizer_configuration: null
     request_header_configuration: null
     oauth_configuration: null
