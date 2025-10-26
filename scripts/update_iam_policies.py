@@ -1,0 +1,248 @@
+#!/usr/bin/env python3
+"""Update AgentCore IAM roles with least-privilege policies"""
+
+import boto3
+import json
+import sys
+
+ACCOUNT_ID = "782267171941"
+REGION = "us-east-1"
+
+# Agent IDs from .bedrock_agentcore.yaml
+AGENT_IDS = {
+    "orchestrator": "orchestrator_agentcore-I0g6Ge8xM5",
+    "data": "data_agent_agentcore-bB8xO4DNeY",
+    "matching": "matching_agent_agentcore-IuKzw595Yl",
+    "categorization": "categorization_agent_agentcore-trWcYeHEzN"
+}
+
+def get_orchestrator_policy():
+    return {
+        "Version": "2012-10-17",
+        "Statement": [
+            {
+                "Sid": "DynamoDBAccess",
+                "Effect": "Allow",
+                "Action": [
+                    "dynamodb:PutItem",
+                    "dynamodb:GetItem",
+                    "dynamodb:UpdateItem",
+                    "dynamodb:Query",
+                    "dynamodb:Scan"
+                ],
+                "Resource": [
+                    f"arn:aws:dynamodb:{REGION}:{ACCOUNT_ID}:table/trade-promotion-deductions",
+                    f"arn:aws:dynamodb:{REGION}:{ACCOUNT_ID}:table/trade-promotion-deductions/index/*",
+                    f"arn:aws:dynamodb:{REGION}:{ACCOUNT_ID}:table/trade-promotion-campaigns",
+                    f"arn:aws:dynamodb:{REGION}:{ACCOUNT_ID}:table/tpd-config"
+                ]
+            },
+            {
+                "Sid": "BedrockModelAccess",
+                "Effect": "Allow",
+                "Action": "bedrock:InvokeModel",
+                "Resource": [
+                    f"arn:aws:bedrock:{REGION}::foundation-model/anthropic.claude-3-5-sonnet-20241022-v2:0",
+                    f"arn:aws:bedrock:{REGION}::foundation-model/anthropic.claude-3-5-haiku-20241022-v1:0"
+                ]
+            },
+            {
+                "Sid": "BedrockAgentInvocation",
+                "Effect": "Allow",
+                "Action": "bedrock:InvokeAgent",
+                "Resource": [
+                    f"arn:aws:bedrock:{REGION}:{ACCOUNT_ID}:agent/{AGENT_IDS['data']}",
+                    f"arn:aws:bedrock:{REGION}:{ACCOUNT_ID}:agent/{AGENT_IDS['matching']}",
+                    f"arn:aws:bedrock:{REGION}:{ACCOUNT_ID}:agent/{AGENT_IDS['categorization']}"
+                ]
+            },
+            {
+                "Sid": "CloudWatchLogs",
+                "Effect": "Allow",
+                "Action": [
+                    "logs:CreateLogGroup",
+                    "logs:CreateLogStream",
+                    "logs:PutLogEvents"
+                ],
+                "Resource": f"arn:aws:logs:{REGION}:{ACCOUNT_ID}:log-group:/aws/agentcore/orchestrator-agent:*"
+            },
+            {
+                "Sid": "XRayTracing",
+                "Effect": "Allow",
+                "Action": [
+                    "xray:PutTraceSegments",
+                    "xray:PutTelemetryRecords"
+                ],
+                "Resource": "*",
+                "Condition": {
+                    "StringEquals": {
+                        "aws:RequestedRegion": REGION
+                    }
+                }
+            }
+        ]
+    }
+
+def get_data_agent_policy():
+    return {
+        "Version": "2012-10-17",
+        "Statement": [
+            {
+                "Sid": "S3DocumentAccess",
+                "Effect": "Allow",
+                "Action": [
+                    "s3:GetObject",
+                    "s3:ListBucket",
+                    "s3:HeadBucket"
+                ],
+                "Resource": [
+                    f"arn:aws:s3:::trade-promotion-deductions-{ACCOUNT_ID}-{REGION}",
+                    f"arn:aws:s3:::trade-promotion-deductions-{ACCOUNT_ID}-{REGION}/*"
+                ],
+                "Condition": {
+                    "StringLike": {
+                        "s3:prefix": "deduction_document_packages/*"
+                    }
+                }
+            },
+            {
+                "Sid": "DynamoDBAccess",
+                "Effect": "Allow",
+                "Action": [
+                    "dynamodb:PutItem",
+                    "dynamodb:GetItem",
+                    "dynamodb:Query"
+                ],
+                "Resource": [
+                    f"arn:aws:dynamodb:{REGION}:{ACCOUNT_ID}:table/trade-promotion-deductions",
+                    f"arn:aws:dynamodb:{REGION}:{ACCOUNT_ID}:table/tpd-config"
+                ]
+            },
+            {
+                "Sid": "BedrockModelAccess",
+                "Effect": "Allow",
+                "Action": "bedrock:InvokeModel",
+                "Resource": f"arn:aws:bedrock:{REGION}::foundation-model/anthropic.claude-3-5-sonnet-20241022-v2:0"
+            },
+            {
+                "Sid": "CloudWatchLogs",
+                "Effect": "Allow",
+                "Action": [
+                    "logs:CreateLogGroup",
+                    "logs:CreateLogStream",
+                    "logs:PutLogEvents"
+                ],
+                "Resource": f"arn:aws:logs:{REGION}:{ACCOUNT_ID}:log-group:/aws/agentcore/data-agent:*"
+            }
+        ]
+    }
+
+def get_matching_agent_policy():
+    return {
+        "Version": "2012-10-17",
+        "Statement": [
+            {
+                "Sid": "DynamoDBReadAccess",
+                "Effect": "Allow",
+                "Action": [
+                    "dynamodb:GetItem",
+                    "dynamodb:Query",
+                    "dynamodb:Scan"
+                ],
+                "Resource": [
+                    f"arn:aws:dynamodb:{REGION}:{ACCOUNT_ID}:table/trade-promotion-campaigns",
+                    f"arn:aws:dynamodb:{REGION}:{ACCOUNT_ID}:table/trade-promotion-campaigns/index/*",
+                    f"arn:aws:dynamodb:{REGION}:{ACCOUNT_ID}:table/tpd-config"
+                ]
+            },
+            {
+                "Sid": "BedrockModelAccess",
+                "Effect": "Allow",
+                "Action": "bedrock:InvokeModel",
+                "Resource": f"arn:aws:bedrock:{REGION}::foundation-model/anthropic.claude-3-5-sonnet-20241022-v2:0"
+            },
+            {
+                "Sid": "CloudWatchLogs",
+                "Effect": "Allow",
+                "Action": [
+                    "logs:CreateLogGroup",
+                    "logs:CreateLogStream",
+                    "logs:PutLogEvents"
+                ],
+                "Resource": f"arn:aws:logs:{REGION}:{ACCOUNT_ID}:log-group:/aws/agentcore/matching-agent:*"
+            }
+        ]
+    }
+
+def get_categorization_agent_policy():
+    return {
+        "Version": "2012-10-17",
+        "Statement": [
+            {
+                "Sid": "DynamoDBReadAccess",
+                "Effect": "Allow",
+                "Action": [
+                    "dynamodb:GetItem",
+                    "dynamodb:Query"
+                ],
+                "Resource": f"arn:aws:dynamodb:{REGION}:{ACCOUNT_ID}:table/tpd-config"
+            },
+            {
+                "Sid": "BedrockModelAccess",
+                "Effect": "Allow",
+                "Action": "bedrock:InvokeModel",
+                "Resource": f"arn:aws:bedrock:{REGION}::foundation-model/anthropic.claude-3-5-haiku-20241022-v1:0"
+            },
+            {
+                "Sid": "CloudWatchLogs",
+                "Effect": "Allow",
+                "Action": [
+                    "logs:CreateLogGroup",
+                    "logs:CreateLogStream",
+                    "logs:PutLogEvents"
+                ],
+                "Resource": f"arn:aws:logs:{REGION}:{ACCOUNT_ID}:log-group:/aws/agentcore/categorization-agent:*"
+            }
+        ]
+    }
+
+def update_role_policy(role_name, policy_name, policy_document):
+    """Update inline policy for IAM role"""
+    iam = boto3.client('iam')
+    
+    try:
+        iam.put_role_policy(
+            RoleName=role_name,
+            PolicyName=policy_name,
+            PolicyDocument=json.dumps(policy_document)
+        )
+        print(f"✓ Updated {role_name} with policy {policy_name}")
+        return True
+    except Exception as e:
+        print(f"✗ Failed to update {role_name}: {str(e)}")
+        return False
+
+def main():
+    print(f"Updating IAM policies for AgentCore agents")
+    print(f"Account: {ACCOUNT_ID}, Region: {REGION}\n")
+    
+    # AgentCore-managed role names from .bedrock_agentcore.yaml
+    policies = {
+        "AmazonBedrockAgentCoreSDKRuntime-us-east-1-0ef33297d1": ("OrchestratorPolicy", get_orchestrator_policy()),
+        "AmazonBedrockAgentCoreSDKRuntime-us-east-1-40a144ae86": ("DataAgentPolicy", get_data_agent_policy()),
+        "AmazonBedrockAgentCoreSDKRuntime-us-east-1-4e8c0eb730": ("MatchingAgentPolicy", get_matching_agent_policy()),
+        "AmazonBedrockAgentCoreSDKRuntime-us-east-1-79c7357013": ("CategorizationAgentPolicy", get_categorization_agent_policy())
+    }
+    
+    success_count = 0
+    for role_name, (policy_name, policy_doc) in policies.items():
+        if update_role_policy(role_name, policy_name, policy_doc):
+            success_count += 1
+    
+    print(f"\n{success_count}/{len(policies)} policies updated successfully")
+    
+    if success_count < len(policies):
+        sys.exit(1)
+
+if __name__ == "__main__":
+    main()
