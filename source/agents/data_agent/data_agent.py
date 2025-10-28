@@ -1,5 +1,6 @@
 import os
 import json
+import uuid
 from strands import Agent, tool
 from strands.models import BedrockModel
 from tools.data_tools import (
@@ -67,10 +68,24 @@ def data_agent(document_package_uri: str) -> str:
             ]
         )
         
+        # Generate workflow session ID
+        workflow_session_id = f"WF-{str(uuid.uuid4())[:8].upper()}"
+        print(f"[DATA_AGENT] 🔄 SESSION: {workflow_session_id}")
+        os.environ['WORKFLOW_SESSION_ID'] = workflow_session_id
+        
         # Execute the complete workflow
         query = f"Process the trade promotion deduction document package from {document_package_uri}. Follow the complete workflow: identify documents, extract data, clean data, validate data, format record, and store in DynamoDB."
         response = data_processor(query)
-        return str(response.message)
+        
+        # Extract deduction ID for single-line summary
+        result_text = str(response.message)
+        if "DEDUCTION_ID:" in result_text:
+            deduction_id = result_text.split("DEDUCTION_ID:")[1].strip().split()[0]
+            print(f"[DATA_AGENT] ✅ EXTRACTION_COMPLETE: {deduction_id} | documents=processed | status=stored")
+            print(f"DEDUCTION_ID: {deduction_id}")
+            print(f"WORKFLOW_SESSION_ID: {workflow_session_id}")
+        
+        return result_text
     except Exception as e:
         return f"Error in data processing workflow: {str(e)}"
 

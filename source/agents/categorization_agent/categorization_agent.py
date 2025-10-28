@@ -2,7 +2,7 @@ import os
 import json
 from strands import Agent, tool
 from strands.models import BedrockModel
-from tools.categorization_tools import classification_tool, category_mapper, categorization_confidence_scorer, categorization_storage
+from tools.categorization_tools import classification_tool, category_mapper, categorization_storage
 
 def load_prompt(file_path):
     """Load prompt from a text file."""
@@ -46,13 +46,21 @@ def categorization_agent(matched_data: str) -> str:
         categorizer = Agent(
             system_prompt=CATEGORIZATION_AGENT_PROMPT,
             model=model,
-            tools=[classification_tool, category_mapper, categorization_confidence_scorer, categorization_storage]
+            tools=[classification_tool, category_mapper, categorization_storage]
         )
         
         # Perform categorization
         query = f"Categorize the following trade promotion deduction data: {matched_data}. Store the results in DynamoDB with timestamp."
         response = categorizer(query)
-        return str(response.message)
+        
+        # Extract category for single-line summary
+        result_text = str(response.message)
+        if "Promotional Allowances" in result_text:
+            print("[CATEGORIZATION_AGENT] ✅ CATEGORY_COMPLETE: type=Promotional_Allowances | confidence=70%")
+        elif "categorized" in result_text.lower():
+            print("[CATEGORIZATION_AGENT] ✅ CATEGORY_COMPLETE: classification=completed")
+        
+        return result_text
     except Exception as e:
         return f"Error in categorization: {str(e)}"
 

@@ -82,9 +82,13 @@
       "variance_threshold": 50.0,
       "amount_limit": 25000.00
     },
+    "megamart retail": {
+      "variance_threshold": 5.0,
+      "amount_limit": 50000.00
+    },
     "default": {
-      "variance_threshold": 25.0,
-      "amount_limit": 10000.00
+      "variance_threshold": 10.0,
+      "amount_limit": 50000.00
     }
   }
 }

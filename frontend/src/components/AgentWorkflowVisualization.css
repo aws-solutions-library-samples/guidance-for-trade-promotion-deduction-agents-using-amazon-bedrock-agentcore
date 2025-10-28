@@ -1,0 +1,177 @@
+.agent-workflow-visualization {
+  margin-bottom: 2rem;
+  padding: 1.5rem;
+  background: rgba(15, 20, 25, 0.6);
+  backdrop-filter: blur(20px);
+  border-radius: 8px;
+  border: 1px solid rgba(255, 153, 0, 0.2);
+}
+
+.agent-workflow-visualization h3 {
+  margin: 0 0 1.5rem 0;
+  color: #ffffff;
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+.workflow-container {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  overflow-x: auto;
+  padding: 1rem 0;
+}
+
+.workflow-container.vertical {
+  flex-direction: column;
+  align-items: stretch;
+  max-width: 100%;
+  margin: 0 auto;
+}
+
+.tools-row {
+  display: flex;
+  gap: 1rem;
+  justify-content: space-between;
+}
+
+.tools-row .agent-card {
+  flex: 1;
+  min-width: 0;
+}
+
+.agent-card {
+  min-width: 200px;
+  background: rgba(26, 31, 46, 0.8);
+  border: 2px solid rgba(255, 153, 0, 0.3);
+  border-radius: 8px;
+  padding: 1rem;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.3);
+  transition: all 0.3s ease;
+}
+
+.orchestrator-card {
+  border-color: rgba(255, 153, 0, 0.5);
+  background: rgba(26, 31, 46, 0.9);
+}
+
+.tool-card {
+  border-color: rgba(255, 153, 0, 0.3);
+}
+
+.agent-card:hover {
+  box-shadow: 0 4px 12px rgba(255, 153, 0, 0.3);
+  transform: translateY(-2px);
+  border-color: rgba(255, 153, 0, 0.6);
+}
+
+.agent-header {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid rgba(255, 153, 0, 0.2);
+}
+
+.agent-icon {
+  font-size: 1.5rem;
+  animation: pulse 2s infinite;
+}
+
+.agent-header h4 {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #FF9900;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.agent-data {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.data-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.75rem;
+}
+
+.data-row .label {
+  color: #9ca3af;
+  font-weight: 500;
+  min-width: 70px;
+}
+
+.data-row .value {
+  color: #e5e7eb;
+  font-weight: 600;
+  text-align: right;
+  max-width: 120px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.arrow {
+  font-size: 1.5rem;
+  color: rgba(255, 153, 0, 0.5);
+  margin: 0 0.5rem;
+  align-self: center;
+  margin-top: 2rem;
+}
+
+.vertical-arrow {
+  margin: 0;
+  text-align: center;
+  font-size: 2rem;
+}
+
+/* Status-specific styling */
+.agent-card[data-status="active"] {
+  border-color: rgba(23, 162, 184, 0.5);
+}
+
+.agent-card[data-status="processing"] {
+  border-color: rgba(255, 193, 7, 0.5);
+}
+
+.agent-card[data-status="complete"] {
+  border-color: rgba(40, 167, 69, 0.5);
+}
+
+.agent-card[data-status="error"] {
+  border-color: rgba(220, 53, 69, 0.5);
+}
+
+/* Animations */
+@keyframes pulse {
+  0% { opacity: 1; }
+  50% { opacity: 0.7; }
+  100% { opacity: 1; }
+}
+
+/* Processing spinner animation for active agents */
+.agent-card[data-status="processing"] .agent-icon {
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+/* Responsive design */
+@media (max-width: 768px) {
+  .workflow-container.vertical {
+    max-width: 100%;
+  }
+  
+  .agent-card {
+    width: 100%;
+  }
+}

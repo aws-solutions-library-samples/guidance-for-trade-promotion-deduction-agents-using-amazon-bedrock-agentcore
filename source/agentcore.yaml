@@ -1,0 +1,42 @@
+agents:
+  orchestrator_agentcore:
+    entrypoint: orchestrator_agentcore.py
+    tools:
+      - type: gateway
+        name: data_agent
+        description: Extract and process deduction data from S3 document package
+        lambda_arn: arn:aws:lambda:us-east-1:782267171941:function:trade-promotion-data-agent
+        input_schema:
+          type: object
+          properties:
+            s3_document_package_uri:
+              type: string
+              description: S3 URI of the document package
+          required:
+            - s3_document_package_uri
+      
+      - type: gateway
+        name: matching_agent
+        description: Perform three-way matching validation for a deduction
+        lambda_arn: arn:aws:lambda:us-east-1:782267171941:function:trade-promotion-matching-agent
+        input_schema:
+          type: object
+          properties:
+            deduction_id:
+              type: string
+              description: Deduction ID to validate
+          required:
+            - deduction_id
+      
+      - type: gateway
+        name: categorization_agent
+        description: Categorize a matched deduction based on promotion type and terms
+        lambda_arn: arn:aws:lambda:us-east-1:782267171941:function:trade-promotion-categorization-agent
+        input_schema:
+          type: object
+          properties:
+            matched_data:
+              type: string
+              description: JSON string of matched deduction data
+          required:
+            - matched_data

@@ -6,6 +6,9 @@ from decimal import Decimal
 import uuid
 from datetime import datetime
 from typing import Dict
+from urllib.parse import urlparse
+from botocore.exceptions import ClientError
+import os
 
 def get_reference_data(table_name: str, key: str):
     """Helper function to retrieve reference data from DynamoDB or local config"""
@@ -26,6 +29,41 @@ def get_reference_data(table_name: str, key: str):
         except Exception:
             return {}
 
+def _validate_s3_uri(s3_uri: str) -> tuple:
+    """Validate S3 URI and extract bucket/prefix safely"""
+    import re
+    from urllib.parse import urlparse
+    from botocore.exceptions import ClientError
+    
+    # Validate S3 URI format
+    if not re.match(r'^s3://[a-z0-9][a-z0-9\-]{1,61}[a-z0-9](/.*)?$', s3_uri, re.IGNORECASE):
+        raise ValueError(f"Invalid S3 URI format: {s3_uri}")
+    
+    parsed = urlparse(s3_uri)
+    if parsed.scheme != 's3':
+        raise ValueError("Only s3:// URIs are allowed")
+    
+    bucket = parsed.netloc
+    prefix = parsed.path.lstrip('/')
+    
+    # Prevent path traversal
+    if '..' in prefix or prefix.startswith('/'):
+        raise ValueError("Invalid path in S3 URI - path traversal detected")
+    
+    # Validate bucket exists and is accessible
+    s3 = boto3.client('s3')
+    try:
+        s3.head_bucket(Bucket=bucket)
+    except ClientError as e:
+        error_code = e.response['Error']['Code']
+        if error_code == '403':
+            raise ValueError(f"Access denied to bucket: {bucket}")
+        elif error_code == '404':
+            raise ValueError(f"Bucket does not exist: {bucket}")
+        raise ValueError(f"Cannot access bucket {bucket}: {str(e)}")
+    
+    return bucket, prefix
+
 @tool
 def document_processor(s3_uri: str) -> str:
     """
@@ -39,8 +77,7 @@ def document_processor(s3_uri: str) -> str:
     """
     s3 = boto3.client('s3')
     try:
-        bucket = s3_uri.replace('s3://', '').split('/')[0]
-        prefix = '/'.join(s3_uri.replace('s3://', '').split('/')[1:])
+        bucket, prefix = _validate_s3_uri(s3_uri)
         
         # Get document patterns from DynamoDB config
         doc_patterns = {
@@ -232,6 +269,16 @@ def data_validator(data: str) -> str:
         
         validation_results["completeness_score"] = ((len(required_fields) - len(missing_fields)) / len(required_fields)) * 100
         
+        # Determine validation status based on completeness
+        if validation_results["completeness_score"] < 30:
+            validation_results["status"] = "rejected"
+            validation_results["rejection_reason"] = "Insufficient document completeness - critical information missing"
+        elif validation_results["completeness_score"] < 70:
+            validation_results["status"] = "manual_review"
+            validation_results["review_reason"] = "Incomplete documentation requires manual review"
+        else:
+            validation_results["status"] = "approved"
+        
         # Business rule validations using config
         if "deduction_amount" in parsed_data or "total_deduction_amount" in parsed_data:
             amount = parsed_data.get("deduction_amount") or parsed_data.get("total_deduction_amount", 0)
@@ -382,11 +429,22 @@ def dynamodb_storage(data: str) -> str:
         converted_data['status'] = 'stored'
         converted_data['stored_timestamp'] = datetime.now().isoformat()
         
-        # Add GSI fields from config
+        # Add GSI fields from config - only if base field has valid value
         for gsi_field in storage_config.get("gsi_fields", []):
             base_field = gsi_field.replace('_gsi', '')
-            if base_field in converted_data:
+            if base_field in converted_data and converted_data[base_field]:
                 converted_data[gsi_field] = converted_data[base_field]
+            elif gsi_field == "retailer_name_gsi":
+                # For missing retailer, use "UNKNOWN" to prevent GSI errors
+                converted_data[gsi_field] = "UNKNOWN"
+            elif gsi_field == "manufacturer_gsi":
+                # For missing manufacturer, use "UNKNOWN" to prevent GSI errors  
+                converted_data[gsi_field] = "UNKNOWN"
+        
+        # Add workflow session ID if available
+        workflow_session_id = os.environ.get('WORKFLOW_SESSION_ID')
+        if workflow_session_id:
+            converted_data['workflow_session_id'] = workflow_session_id
         
         table.put_item(Item=converted_data)
         
@@ -400,6 +458,52 @@ def dynamodb_storage(data: str) -> str:
         return json.dumps(storage_result, indent=2)
     except Exception as e:
         return json.dumps({"error": f"Storage failed: {str(e)}"}, indent=2)
+
+@tool
+@tool
+def update_deduction_matching(deduction_id: str, matching_results: str) -> str:
+    """
+    Update deduction record with matching analysis results.
+    
+    Args:
+        deduction_id: Deduction ID to update
+        matching_results: JSON string of matching results
+        
+    Returns:
+        Update confirmation
+    """
+    def convert_floats_to_decimal(obj):
+        if isinstance(obj, float):
+            return Decimal(str(obj))
+        elif isinstance(obj, dict):
+            return {k: convert_floats_to_decimal(v) for k, v in obj.items()}
+        elif isinstance(obj, list):
+            return [convert_floats_to_decimal(v) for v in obj]
+        return obj
+    
+    try:
+        dynamodb = boto3.resource('dynamodb')
+        table = dynamodb.Table('trade-promotion-deductions')
+        
+        parsed_results = json.loads(matching_results)
+        converted_results = convert_floats_to_decimal(parsed_results)
+        
+        table.update_item(
+            Key={'deduction_id': deduction_id},
+            UpdateExpression='SET matching_results = :results, matching_timestamp = :ts',
+            ExpressionAttributeValues={
+                ':results': converted_results,
+                ':ts': datetime.now().isoformat()
+            }
+        )
+        
+        return json.dumps({
+            "status": "updated",
+            "deduction_id": deduction_id,
+            "timestamp": datetime.now().isoformat()
+        }, indent=2)
+    except Exception as e:
+        return json.dumps({"error": str(e)}, indent=2)
 
 def _extract_document_data(content: str, doc_type: str) -> Dict:
     """Extract structured data from document content based on type."""
@@ -457,8 +561,8 @@ def _extract_document_data(content: str, doc_type: str) -> Dict:
     
     # Document-specific extractions using actual ID formats from sample documents
     if doc_type == "deal_sheet":
-        # Format: DS-2024-001
-        deal_id_match = re.search(r'\*\*Document ID:\*\*\s*(DS-\d{4}-\d{3})', content, re.IGNORECASE)
+        # Format: DS-2024-001 or DS-2024-QUICKSTOP-003 or DS-2024-MEGAMART-001
+        deal_id_match = re.search(r'\*\*Document ID:\*\*\s*(DS-\d{4}-[A-Z0-9-]+)', content, re.IGNORECASE)
         if deal_id_match:
             extracted_data['deal_sheet_id'] = deal_id_match.group(1).strip()
         
@@ -481,10 +585,20 @@ def _extract_document_data(content: str, doc_type: str) -> Dict:
             extracted_data['free_units'] = int(free_match.group(1).replace(',', ''))
     
     elif doc_type == "billback":
-        # Format: BB-2024-0156
-        invoice_match = re.search(r'\*\*Invoice Number:\*\*\s*(BB-\d{4}-\d{4})', content, re.IGNORECASE)
+        # Format: BB-2024-0156, INV-2024-MM-0015, or similar
+        invoice_match = re.search(r'\*\*Invoice Number:\*\*\s*([A-Z]+-[A-Z0-9-]+)', content, re.IGNORECASE)
         if invoice_match:
             extracted_data['invoice_number'] = invoice_match.group(1).strip()
+        
+        # Also check for Deduction Reference field
+        deduction_ref_match = re.search(r'\*\*Deduction Reference:\*\*\s*([A-Z]+-[A-Z0-9-]+)', content, re.IGNORECASE)
+        if deduction_ref_match:
+            extracted_data['deduction_reference'] = deduction_ref_match.group(1).strip()
+        
+        # Extract Deal Sheet Reference
+        deal_sheet_match = re.search(r'\*\*Deal Sheet Reference:\*\*\s*([A-Z]+-[A-Z0-9-]+)', content, re.IGNORECASE)
+        if deal_sheet_match:
+            extracted_data['deal_sheet_reference'] = deal_sheet_match.group(1).strip()
     
     elif doc_type == "purchase_order":
         # Format: PO-AR-240215-001
@@ -533,7 +647,7 @@ def _merge_document_data(deduction_record: Dict, extracted_data: Dict, doc_type:
     # Merge common fields from all documents
     common_fields = [
         'retailer_name', 'manufacturer_name', 'promotion_name', 'promotion_type', 
-        'promotion_period', 'product_sku', 'units_sold', 'total_deduction_amount'
+        'promotion_period', 'product_sku', 'units_sold', 'total_deduction_amount', 'deal_sheet_reference'
     ]
     
     for field in common_fields:
@@ -582,9 +696,13 @@ def _merge_document_data(deduction_record: Dict, extracted_data: Dict, doc_type:
             deduction_record['products'][0]['total'] = free_units * unit_cost
     
     elif doc_type == "billback":
+        # Use deduction_reference if available, otherwise fall back to invoice_number
+        deduction_ref = extracted_data.get('deduction_reference') or extracted_data.get('invoice_number', "")
+        if deduction_ref:
+            deduction_record['deduction_reference'] = deduction_ref
+        
         doc_id = extracted_data.get('invoice_number', "")
         if doc_id:
-            deduction_record['deduction_reference'] = doc_id
             deduction_record['supporting_documents'].append({
                 "id": doc_id,
                 "type": "Billback Invoice"

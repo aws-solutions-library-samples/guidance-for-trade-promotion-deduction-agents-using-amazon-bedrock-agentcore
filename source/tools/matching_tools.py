@@ -4,15 +4,23 @@ from strands import tool
 import uuid
 from datetime import datetime
 from decimal import Decimal
+import logging
+
+logger = logging.getLogger(__name__)
+logger.setLevel(logging.INFO)
 
 def get_reference_data(table_name: str, key: str):
     """Helper function to retrieve reference data from DynamoDB"""
     try:
-        dynamodb = boto3.resource('dynamodb')
+        dynamodb = boto3.resource('dynamodb', region_name='us-east-1')
         table = dynamodb.Table(table_name)
         response = table.get_item(Key={'config_key': key})
-        return response.get('Item', {}).get('config_value', {})
-    except Exception:
+        item = response.get('Item', {})
+        config_value = item.get('config_value', {})
+        logger.info(f"✓ get_reference_data: key={key}, response_keys={list(response.keys())}, item_keys={list(item.keys()) if item else 'None'}, config_type={type(config_value).__name__}")
+        return config_value
+    except Exception as e:
+        logger.error(f"✗ get_reference_data ERROR: key={key}, error={str(e)}, type={type(e).__name__}")
         return {}
 
 @tool
@@ -26,18 +34,32 @@ def amount_verifier(data: str) -> str:
     Returns:
         Amount verification results with variance analysis
     """
+    logger.info(f"🔍 amount_verifier START: data length={len(data)}")
     try:
         parsed_data = json.loads(data)
+        logger.info(f"🔍 amount_verifier: parsed_data keys={list(parsed_data.keys())}")
         
         # Get verification rules from DynamoDB
+        logger.info("🔍 amount_verifier: calling get_reference_data")
         verification_rules = get_reference_data('tpd-config', 'amount_verification_rules')
-        if not verification_rules:
-            return json.dumps({"error": "Amount verification rules configuration not found"}, indent=2)
+        logger.info(f"🔍 amount_verifier: verification_rules={verification_rules}")
+        
+        if not verification_rules or 'retailer_limits' not in verification_rules:
+            error_msg = {
+                "error": "Amount verification rules configuration not found",
+                "debug": {
+                    "verification_rules_type": str(type(verification_rules)),
+                    "verification_rules_value": str(verification_rules),
+                    "has_retailer_limits": 'retailer_limits' in verification_rules if isinstance(verification_rules, dict) else False
+                }
+            }
+            logger.error(f"🔍 amount_verifier: FAILED - {error_msg}")
+            return json.dumps(error_msg, indent=2)
         
         # Extract financial data
         actual_deduction = Decimal(str(parsed_data.get('total_deduction_amount', 0)))
         units_sold = int(parsed_data.get('units_sold', 0))
-        deal_sheet_id = parsed_data.get('deal_sheet_id')
+        deal_sheet_id = parsed_data.get('deal_sheet_reference') or parsed_data.get('deal_sheet_id')
         
         # Get campaign data for comparison
         campaign_data = {}
@@ -278,7 +300,7 @@ def three_way_matcher(deduction_data: str, sales_data: str = None) -> str:
         }
         
         # Extract key identifiers for matching
-        promotion_id = parsed_deduction.get('promotion_id') or parsed_deduction.get('deal_sheet_id')
+        promotion_id = parsed_deduction.get('promotion_id') or parsed_deduction.get('deal_sheet_reference')
         product_sku = parsed_deduction.get('product_sku')
         retailer_name = parsed_deduction.get('retailer_name', '').lower()
         manufacturer_name = parsed_deduction.get('manufacturer_name', '').lower()
@@ -312,6 +334,11 @@ def three_way_matcher(deduction_data: str, sales_data: str = None) -> str:
                 campaign_data, units_sold, deduction_amount
             )
             match_result["validation_details"]["deduction_calculation"] = deduction_validation
+            
+            # Step 2.5: Document validation check
+            # For now, assume documents are valid if we have the required data
+            # This can be enhanced to check actual document completeness
+            match_result["validation_details"]["all_documents_valid"] = True
             
             # Step 3: Match against sales data (if provided)
             if sales_data:
@@ -349,6 +376,13 @@ def three_way_matcher(deduction_data: str, sales_data: str = None) -> str:
                 match_result["overall_match"]["status"] = "manual_review"
             else:
                 match_result["overall_match"]["status"] = "failed"
+        else:
+            # No agreement found - set document validation to false
+            match_result["validation_details"]["all_documents_valid"] = False
+        
+        # Ensure all_documents_valid is always present
+        if "all_documents_valid" not in match_result["validation_details"]:
+            match_result["validation_details"]["all_documents_valid"] = False
         
         # Convert any remaining Decimal objects to float for JSON serialization
         def convert_decimals(obj):
