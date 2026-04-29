@@ -75,7 +75,6 @@ def orchestrator_agent(s3_document_package_uri: str) -> str:
         model_config = CONFIG["model"]
         model = BedrockModel(
             model_id=get_model_id(CONFIG),
-            temperature=model_config["temperature"],
             max_tokens=model_config["max_tokens"]
         )
         

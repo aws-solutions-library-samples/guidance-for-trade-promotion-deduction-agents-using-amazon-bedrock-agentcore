@@ -1,0 +1,24 @@
+Hey — models are now fully parameterised across all 4 agents (orchestrator, data, matching, categorization). Here's how it works:
+
+Three-tier resolution (highest priority wins):
+1. BEDROCK_MODEL_ID env var — set at runtime, no code change needed
+2. Per-agent config.json — model.model_id field for agent-specific overrides
+3. Shared default in source/model_config.json — currently set to us.anthropic.claude-sonnet-4-6
+
+All agents import a shared model_utils.get_model_id() that walks the chain above.
+
+The Dockerfile also accepts it as a build arg:
+  docker build --build-arg BEDROCK_MODEL_ID=us.anthropic.claude-sonnet-4-20260514 .
+
+And the deploy script accepts it as an env var:
+  BEDROCK_MODEL_ID=us.anthropic.claude-sonnet-4-20260514 ./deploy_agents.sh
+
+To update an existing deployment — there's no hot-swap on AgentCore, so you change the model ID (in model_config.json, Dockerfile ARG, or env var) and redeploy with agentcore deploy. The container rebuilds with the new model baked in.
+
+Repo: https://github.com/signumfidei/guidance-for-trade-promotion-deduction-agents-using-amazon-bedrock-agentcore
+
+Key files:
+- source/model_utils.py — resolution logic
+- source/model_config.json — shared default
+- source/Dockerfile — ARG BEDROCK_MODEL_ID
+- scripts/deploy_agents.sh — deploy-time override
