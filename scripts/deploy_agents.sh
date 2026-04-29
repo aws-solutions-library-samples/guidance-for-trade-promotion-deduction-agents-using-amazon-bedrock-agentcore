@@ -3,8 +3,12 @@
 
 set -e
 
+# Model ID can be overridden: BEDROCK_MODEL_ID=us.anthropic.claude-sonnet-4-6 ./deploy_agents.sh
+export BEDROCK_MODEL_ID="${BEDROCK_MODEL_ID:-us.anthropic.claude-sonnet-4-6}"
+
 echo "🚀 Deploying Trade Promotion Deduction Agents to AWS AgentCore"
 echo "================================================================"
+echo "🤖 Model: ${BEDROCK_MODEL_ID}"
 
 # Update DynamoDB config table
 echo ""

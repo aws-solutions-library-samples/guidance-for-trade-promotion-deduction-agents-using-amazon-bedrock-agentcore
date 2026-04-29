@@ -8,6 +8,7 @@ ENV UV_SYSTEM_PYTHON=1 \
     DOCKER_CONTAINER=1 \
     AWS_REGION=us-east-1 \
     AWS_DEFAULT_REGION=us-east-1 \
+    BEDROCK_MODEL_ID=us.anthropic.claude-sonnet-4-6 \
     BEDROCK_AGENTCORE_MEMORY_ID=orchestrator_agentcore_mem-Ts28ss8wH1 \
     BEDROCK_AGENTCORE_MEMORY_NAME=orchestrator_agentcore_mem
 
