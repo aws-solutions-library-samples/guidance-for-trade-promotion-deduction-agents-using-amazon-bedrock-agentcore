@@ -3,6 +3,7 @@ import json
 import boto3
 from strands import Agent, tool
 from strands.models import BedrockModel
+from model_utils import get_model_id
 
 # Agent runtime ARNs
 DATA_AGENT_ARN = "arn:aws:bedrock-agentcore:us-east-1:782267171941:runtime/data_agent_agentcore-bB8xO4DNeY/runtime-endpoint/DEFAULT"
@@ -73,9 +74,8 @@ def orchestrator_agent(s3_document_package_uri: str) -> str:
         # Create a model instance using the configuration
         model_config = CONFIG["model"]
         model = BedrockModel(
-            model_id=model_config["model_id"],
+            model_id=get_model_id(CONFIG),
             temperature=model_config["temperature"],
-            top_p=model_config["top_p"],
             max_tokens=model_config["max_tokens"]
         )
         

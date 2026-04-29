@@ -1,0 +1,93 @@
+######### START CONTENTS: ${SOURCE_DIR}/frontend/.gitignore #########
+node_modules
+build
+.env
+.DS_Store
+######### END CONTENTS: ${SOURCE_DIR}/frontend/.gitignore #########
+
+######### START CONTENTS: ${SOURCE_DIR}/deployment/.gitignore #########
+*.swp
+package-lock.json
+__pycache__
+.pytest_cache
+.venv
+*.egg-info
+
+# CDK asset staging directory
+.cdk.staging
+cdk.out
+######### END CONTENTS: ${SOURCE_DIR}/deployment/.gitignore #########
+
+######### START CONTENTS: ${SOURCE_DIR}/.gitignore #########
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+.venv/
+ENV/
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# CDK
+cdk.out/
+.cdk.staging/
+cdk.context.json
+
+# Node
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# React
+build/
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# AWS
+.aws-sam/
+
+# Logs
+*.log
+
+# Environment
+.env
+guidance-docs/
+frontend/build/
+######### END CONTENTS: ${SOURCE_DIR}/.gitignore #########
+
+######### START CONTENTS: ASH_INCLUSIONS #########
+.git
+**/cdk.out/asset.*
+!**/*.template.json
+######### END CONTENTS: ASH_INCLUSIONS #########

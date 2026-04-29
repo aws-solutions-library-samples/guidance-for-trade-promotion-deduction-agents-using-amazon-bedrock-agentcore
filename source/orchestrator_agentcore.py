@@ -7,6 +7,7 @@ import json
 from bedrock_agentcore.runtime import BedrockAgentCoreApp
 from strands import Agent, tool
 from strands.models import BedrockModel
+from model_utils import get_model_id
 
 app = BedrockAgentCoreApp()
 
@@ -60,9 +61,8 @@ def orchestrator_handler(s3_document_package_uri: str) -> str:
     """AgentCore entrypoint for orchestrating the deduction processing workflow."""
     model_config = CONFIG["model"]
     model = BedrockModel(
-        model_id=model_config["model_id"],
+        model_id=get_model_id(CONFIG),
         temperature=model_config["temperature"],
-        top_p=model_config["top_p"],
         max_tokens=model_config["max_tokens"]
     )
     

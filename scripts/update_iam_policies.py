@@ -3,10 +3,33 @@
 
 import boto3
 import json
+import os
 import sys
 
-ACCOUNT_ID = "782267171941"
-REGION = "us-east-1"
+ACCOUNT_ID = os.environ.get("AWS_ACCOUNT_ID", "782267171941")
+REGION = os.environ.get("AWS_REGION", "us-east-1")
+
+# Load model ID from shared config, allow env var override
+_SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+_MODEL_CONFIG_PATH = os.path.join(_SCRIPT_DIR, '..', 'source', 'model_config.json')
+with open(_MODEL_CONFIG_PATH) as _f:
+    _DEFAULT_MODEL_ID = json.load(_f)['default_model_id']
+MODEL_ID = os.environ.get("BEDROCK_MODEL_ID", _DEFAULT_MODEL_ID)
+
+def _model_arns():
+    """Return Bedrock model resource ARNs for IAM policies.
+    
+    Cross-region inference IDs (us.*, eu.*, global.*) use inference-profile ARNs.
+    In-region IDs (anthropic.*) use foundation-model ARNs.
+    """
+    arns = []
+    if MODEL_ID.startswith(("us.", "eu.", "au.", "global.")):
+        arns.append(f"arn:aws:bedrock:{REGION}:{ACCOUNT_ID}:inference-profile/{MODEL_ID}")
+        base_id = MODEL_ID.split(".", 1)[1]
+        arns.append(f"arn:aws:bedrock:*::foundation-model/{base_id}")
+    else:
+        arns.append(f"arn:aws:bedrock:{REGION}::foundation-model/{MODEL_ID}")
+    return arns
 
 # Agent IDs from .bedrock_agentcore.yaml
 AGENT_IDS = {
@@ -41,10 +64,7 @@ def get_orchestrator_policy():
                 "Sid": "BedrockModelAccess",
                 "Effect": "Allow",
                 "Action": "bedrock:InvokeModel",
-                "Resource": [
-                    f"arn:aws:bedrock:{REGION}::foundation-model/anthropic.claude-3-5-sonnet-20241022-v2:0",
-                    f"arn:aws:bedrock:{REGION}::foundation-model/anthropic.claude-3-5-haiku-20241022-v1:0"
-                ]
+                "Resource": _model_arns()
             },
             {
                 "Sid": "BedrockAgentInvocation",
@@ -122,7 +142,7 @@ def get_data_agent_policy():
                 "Sid": "BedrockModelAccess",
                 "Effect": "Allow",
                 "Action": "bedrock:InvokeModel",
-                "Resource": f"arn:aws:bedrock:{REGION}::foundation-model/anthropic.claude-3-5-sonnet-20241022-v2:0"
+                "Resource": _model_arns()
             },
             {
                 "Sid": "CloudWatchLogs",
@@ -159,7 +179,7 @@ def get_matching_agent_policy():
                 "Sid": "BedrockModelAccess",
                 "Effect": "Allow",
                 "Action": "bedrock:InvokeModel",
-                "Resource": f"arn:aws:bedrock:{REGION}::foundation-model/anthropic.claude-3-5-sonnet-20241022-v2:0"
+                "Resource": _model_arns()
             },
             {
                 "Sid": "CloudWatchLogs",
@@ -191,7 +211,7 @@ def get_categorization_agent_policy():
                 "Sid": "BedrockModelAccess",
                 "Effect": "Allow",
                 "Action": "bedrock:InvokeModel",
-                "Resource": f"arn:aws:bedrock:{REGION}::foundation-model/anthropic.claude-3-5-haiku-20241022-v1:0"
+                "Resource": _model_arns()
             },
             {
                 "Sid": "CloudWatchLogs",
@@ -224,7 +244,8 @@ def update_role_policy(role_name, policy_name, policy_document):
 
 def main():
     print(f"Updating IAM policies for AgentCore agents")
-    print(f"Account: {ACCOUNT_ID}, Region: {REGION}\n")
+    print(f"Account: {ACCOUNT_ID}, Region: {REGION}")
+    print(f"Model: {MODEL_ID}\n")
     
     # AgentCore-managed role names from .bedrock_agentcore.yaml
     policies = {

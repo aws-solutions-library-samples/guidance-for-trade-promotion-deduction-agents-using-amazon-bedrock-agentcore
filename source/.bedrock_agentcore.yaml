@@ -80,10 +80,10 @@ agents:
     oauth_configuration: null
   matching_agent_agentcore:
     name: matching_agent_agentcore
-    entrypoint: /Users/dxconnel/Code/Trade/guidance-for-trade-promotion-deduction-agents-using-amazon-bedrock-agentcore-main/source/matching_agent_agentcore.py
+    entrypoint: matching_agent_agentcore.py
     platform: linux/arm64
     container_runtime: none
-    source_path: /Users/dxconnel/Code/Trade/guidance-for-trade-promotion-deduction-agents-using-amazon-bedrock-agentcore-main/source
+    source_path: null
     aws:
       execution_role: arn:aws:iam::782267171941:role/AmazonBedrockAgentCoreSDKRuntime-us-east-1-79c7357013
       execution_role_auto_create: false

@@ -3,6 +3,7 @@ import json
 import uuid
 from strands import Agent, tool
 from strands.models import BedrockModel
+from model_utils import get_model_id
 from tools.data_tools import (
     document_processor,
     data_cleaner, 
@@ -49,9 +50,8 @@ def data_agent(document_package_uri: str) -> str:
         # Create a model instance using the configuration
         model_config = CONFIG["model"]
         model = BedrockModel(
-            model_id=model_config["model_id"],
+            model_id=get_model_id(CONFIG),
             temperature=model_config["temperature"],
-            top_p=model_config["top_p"],
             max_tokens=model_config["max_tokens"]
         )
         
