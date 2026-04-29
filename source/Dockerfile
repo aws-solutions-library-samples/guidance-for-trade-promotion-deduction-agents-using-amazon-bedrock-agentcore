@@ -2,13 +2,14 @@ FROM ghcr.io/astral-sh/uv:python3.13-bookworm-slim
 WORKDIR /app
 
 # All environment variables in one layer
+ARG BEDROCK_MODEL_ID=us.anthropic.claude-sonnet-4-6
 ENV UV_SYSTEM_PYTHON=1 \
     UV_COMPILE_BYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     DOCKER_CONTAINER=1 \
     AWS_REGION=us-east-1 \
     AWS_DEFAULT_REGION=us-east-1 \
-    BEDROCK_MODEL_ID=us.anthropic.claude-sonnet-4-6 \
+    BEDROCK_MODEL_ID=${BEDROCK_MODEL_ID} \
     BEDROCK_AGENTCORE_MEMORY_ID=orchestrator_agentcore_mem-Ts28ss8wH1 \
     BEDROCK_AGENTCORE_MEMORY_NAME=orchestrator_agentcore_mem
 
