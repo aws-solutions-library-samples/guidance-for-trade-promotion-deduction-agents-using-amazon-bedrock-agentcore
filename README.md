@@ -1,25 +1,5 @@
 # Guidance for Trade Promotion Deduction Agents using Amazon Bedrock AgentCore
 
-This guidance demonstrates how to build an intelligent trade promotion deduction processing system using Amazon Bedrock AgentCore with advanced three-way matching capabilities for automated deduction validation.
-
-## Three-Way Matching Algorithm
-
-The system uses advanced algorithms to perform a three-way match, comparing deduction details from customer remittance against:
-
-1. **Trade Promotion Agreement** - Original campaign data with promotion rules
-2. **Sales Data** - Point-of-sale or shipment data for validation
-
-The algorithm looks for key identifiers such as promotion IDs, product SKUs, and dates to find precise matches. When data aligns across all three sources, the system automatically matches the deduction and flags it as valid.
-
-**Key Features:**
-- Automated deduction validation with 85%+ accuracy
-- Real-time matching against campaign database
-- Sales data cross-validation
-- Configurable tolerance levels and thresholds
-- Complete audit trail for compliance
-
-For detailed information, see [THREE_WAY_MATCHING.md](THREE_WAY_MATCHING.md).
-
 ## Table of Contents
 
 1. [Overview](#overview)
@@ -50,7 +30,11 @@ Trade promotion deductions are a significant challenge for consumer packaged goo
 
 ### Architecture
 
-The system uses a multi-agent architecture built on Amazon Bedrock AgentCore with Strands framework:
+![Architecture Diagram](docs/architecture-diagram.jpg)
+
+This architecture diagram shows how multi-agent orchestration on **Amazon Bedrock AgentCore** automates three-way matching validation for trade promotion deductions.
+
+The system uses a multi-agent architecture built on **Amazon Bedrock AgentCore** with the **Strands** framework:
 
 1. **[Orchestrator Agent](docs/orchestrator-agent.md)** - Coordinates the workflow between specialized agents
 2. **[Data Agent](docs/data-agent.md)** - Extracts and validates data from S3 document packages
@@ -67,7 +51,7 @@ The system uses a multi-agent architecture built on Amazon Bedrock AgentCore wit
 
 ### Cost
 
-_You are responsible for the cost of the AWS services used while running this Guidance. As of October 2024, the cost for running this Guidance with the default settings in the US East (N. Virginia) region is approximately $450-600 per month for processing 10,000 deductions._
+_You are responsible for the cost of the AWS services used while running this Guidance. As of May 2026, the cost for running this Guidance with the default settings in the US East (N. Virginia) region is approximately $450-600 per month for processing 10,000 deductions._
 
 _We recommend creating a [Budget](https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-managing-costs.html) through [AWS Cost Explorer](https://aws.amazon.com/aws-cost-management/aws-cost-explorer/) to help manage costs. Prices are subject to change. For full details, refer to the pricing webpage for each AWS service used in this Guidance._
 
@@ -78,7 +62,7 @@ The following table provides a sample cost breakdown for deploying this Guidance
 | AWS service  | Dimensions | Cost [USD] |
 | ----------- | ------------ | ------------ |
 | Amazon Bedrock AgentCore | 4 agent runtimes, 10,000 invocations | $400.00 |
-| Amazon Bedrock (Claude 3.7 Sonnet) | ~50M input tokens, ~5M output tokens | $150.00 |
+| Amazon Bedrock (Claude Sonnet 4) | ~50M input tokens, ~5M output tokens | $150.00 |
 | Amazon DynamoDB | 3 tables, 10,000 reads/writes per month | $5.00 |
 | Amazon S3 | 10GB storage, 10,000 GET/PUT requests | $2.50 |
 | Amazon Cognito | 100 active users per month | $0.00 |
@@ -117,7 +101,7 @@ sudo apt-get install -y nodejs
 ### AWS Account Requirements
 
 **Required AWS Services:**
-- Amazon Bedrock with Claude 3.7 Sonnet model access enabled
+- Amazon Bedrock with Claude Sonnet 4 model access enabled
 - Amazon Bedrock AgentCore enabled in your region
 - Amazon DynamoDB
 - Amazon S3
@@ -126,8 +110,8 @@ sudo apt-get install -y nodejs
 
 **Service Enablement:**
 1. Enable Amazon Bedrock in US East (N. Virginia) region
-2. Request access to Claude 3.7 Sonnet model in Bedrock console
-3. Enable Bedrock AgentCore (currently in preview)
+2. Request access to Claude Sonnet 4 model in Bedrock console
+3. Enable Bedrock AgentCore
 
 **IAM Permissions Required:**
 - Full access to Bedrock, DynamoDB, S3, Cognito, IAM, CloudWatch Logs
@@ -220,20 +204,21 @@ chmod +x deploy.sh
 7. **Deploy the frontend**
    ```bash
    cd ../frontend
+   cp .env.example .env
+   # Edit .env with your deployed resource IDs (from agentcore status and CDK outputs)
    npm install
-   
-   # Update src/services/agentcore.js with your orchestrator ARN
-   # Update src/services/cognito.js with your Cognito pool IDs
-   
-   npm start
+   npm run build
    ```
 
-8. **Configure Cognito permissions**
+8. **Deploy frontend to CloudFront**
    ```bash
-   # Add permissions for Cognito authenticated role to invoke AgentCore
-   aws iam put-role-policy --role-name Cognito_TradePromotionAuth_Role \
-     --policy-name AgentCoreInvokePolicy \
-     --policy-document file://iam-policy.json
+   cd ../frontend-infrastructure
+   python3 -m venv .venv && source .venv/bin/activate
+   pip install -r requirements.txt
+   cdk deploy --require-approval never
+   # Then sync the built frontend:
+   aws s3 sync ../frontend/build/ s3://$(aws cloudformation describe-stacks --stack-name TradePromotionFrontendStack --query 'Stacks[0].Outputs[?OutputKey==`BucketName`].OutputValue' --output text)/
+   aws cloudfront create-invalidation --distribution-id $(aws cloudformation describe-stacks --stack-name TradePromotionFrontendStack --query 'Stacks[0].Outputs[?OutputKey==`DistributionId`].OutputValue' --output text) --paths "/*"
    ```
 
 ## Deployment Validation
@@ -311,11 +296,11 @@ agentcore invoke '{
 
 ### Running via Frontend
 
-1. Open browser to `http://localhost:3000`
+1. Open browser to the CloudFront URL (from deployment outputs)
 2. Sign in with Cognito credentials
-3. Select "Scenario 1: Perfect Match" from dropdown
+3. Select a pre-configured scenario OR upload your own deduction documents
 4. Click "Process Deductions"
-5. View real-time logs and results
+5. View real-time agent logs and validation results
 
 **Expected Frontend Display:**
 - Criteria Passed: 4/4
@@ -429,7 +414,7 @@ agentcore invoke '{
 - **Cost Management:** AgentCore runtimes are billed per hour even when idle. Consider destroying agents when not in use for development.
 - **Data Privacy:** This Guidance processes financial data. Ensure S3 buckets have encryption enabled and proper access controls.
 - **Scalability:** Current configuration handles ~10,000 deductions/month. For higher volumes, consider implementing SQS queues and batch processing.
-- **Model Selection:** Claude 3.7 Sonnet provides best accuracy. Claude 3 Haiku can reduce costs but may impact matching confidence.
+- **Model Selection:** Claude Sonnet 4 (default) provides best accuracy. The model is configurable via the `BEDROCK_MODEL_ID` environment variable.
 
 ### Limitations
 
