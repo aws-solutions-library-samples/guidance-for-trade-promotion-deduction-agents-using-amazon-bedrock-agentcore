@@ -3,6 +3,7 @@ import { CognitoUserPool, CognitoUser, AuthenticationDetails } from 'amazon-cogn
 import './App.css';
 import { invokeAgent } from './services/agentcore';
 import { getLatestDeduction } from './services/dynamodb';
+import { uploadFiles } from './services/upload';
 import AgentWorkflowVisualization from './components/AgentWorkflowVisualization';
 
 const userPool = new CognitoUserPool({
@@ -36,9 +37,16 @@ function App() {
       name: 'Scenario 3: Missing Agreement',
       path: `s3://${bucketName}/deduction_document_packages/scenario3_missing_agreement/`,
       description: 'Rejection path'
+    },
+    upload: {
+      name: 'Upload Your Own Documents',
+      path: '',
+      description: 'Upload deduction documents for processing'
     }
   };
   const [s3Uri, setS3Uri] = useState(scenarios.anyretailer.path);
+  const [uploadedFiles, setUploadedFiles] = useState([]);
+  const [uploading, setUploading] = useState(false);
   const [processing, setProcessing] = useState(false);
   const [logs, setLogs] = useState([]);
   const [currentAgent, setCurrentAgent] = useState(null);
@@ -252,9 +260,27 @@ function App() {
       
       // Track current session for correlation
       let currentSessionId = null;
-      
+
+      // Handle file upload if user selected upload scenario
+      let targetUri = s3Uri;
+      if (selectedScenario === 'upload' && uploadedFiles.length > 0) {
+        setUploading(true);
+        setLogs(prev => [...prev, { message: '📤 Uploading files to S3...', type: 'orchestrator', timestamp: new Date().toLocaleTimeString() }]);
+        try {
+          targetUri = await uploadFiles(uploadedFiles, user);
+          setLogs(prev => [...prev, { message: `✅ ${uploadedFiles.length} file(s) uploaded`, type: 'success', timestamp: new Date().toLocaleTimeString() }]);
+        } catch (uploadErr) {
+          setLogs(prev => [...prev, { message: `❌ Upload failed: ${uploadErr.message}`, type: 'error', timestamp: new Date().toLocaleTimeString() }]);
+          setProcessing(false);
+          setUploading(false);
+          clearInterval(timerInterval);
+          return;
+        }
+        setUploading(false);
+      }
+
       await invokeAgent(
-        s3Uri, 
+        targetUri, 
         user, 
         (chunk, sessionId) => {
           console.log('Received response chunk for session:', sessionId);
@@ -634,9 +660,19 @@ function App() {
               </div>
             ))}
           </div>
-          <button onClick={processDeductions} disabled={processing || !s3Uri}>
-            {processing ? 'Processing...' : 'Process Deductions'}
+          <button onClick={processDeductions} disabled={processing || (!s3Uri && uploadedFiles.length === 0)}>
+            {uploading ? 'Uploading...' : processing ? 'Processing...' : 'Process Deductions'}
           </button>
+          {selectedScenario === 'upload' && (
+            <div className="upload-zone" onDragOver={e => e.preventDefault()} onDrop={e => { e.preventDefault(); setUploadedFiles([...e.dataTransfer.files]); }}>
+              <input type="file" multiple onChange={e => setUploadedFiles([...e.target.files])} id="file-upload" style={{display:'none'}} />
+              <label htmlFor="file-upload" className="upload-label">
+                {uploadedFiles.length > 0 
+                  ? `${uploadedFiles.length} file(s) selected: ${[...uploadedFiles].map(f => f.name).join(', ')}`
+                  : '📁 Drop files here or click to select'}
+              </label>
+            </div>
+          )}
         </div>
 
         <div className="progress-timeline">
