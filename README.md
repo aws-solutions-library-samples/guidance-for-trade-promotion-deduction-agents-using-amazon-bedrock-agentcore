@@ -110,8 +110,7 @@ sudo apt-get install -y nodejs
 
 **Service Enablement:**
 1. Enable Amazon Bedrock in US East (N. Virginia) region
-2. Request access to Claude Sonnet 4 model in Bedrock console
-3. Enable Bedrock AgentCore
+2. Enable Bedrock AgentCore
 
 **IAM Permissions Required:**
 - Full access to Bedrock, DynamoDB, S3, Cognito, IAM, CloudWatch Logs
