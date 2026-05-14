@@ -6,7 +6,7 @@ import json
 import os
 import sys
 
-ACCOUNT_ID = os.environ.get("AWS_ACCOUNT_ID", "782267171941")
+ACCOUNT_ID = os.environ.get("AWS_ACCOUNT_ID") or boto3.client('sts').get_caller_identity()['Account']
 REGION = os.environ.get("AWS_REGION", "us-east-1")
 
 # Load model ID from shared config, allow env var override
@@ -248,11 +248,17 @@ def main():
     print(f"Model: {MODEL_ID}\n")
     
     # AgentCore-managed role names from .bedrock_agentcore.yaml
+    # Role names are resolved at deploy time via environment or config
+    role_suffix_orchestrator = os.environ.get("AGENTCORE_ROLE_SUFFIX_ORCHESTRATOR", "")
+    role_suffix_data = os.environ.get("AGENTCORE_ROLE_SUFFIX_DATA", "")
+    role_suffix_matching = os.environ.get("AGENTCORE_ROLE_SUFFIX_MATCHING", "")
+    role_suffix_categorization = os.environ.get("AGENTCORE_ROLE_SUFFIX_CATEGORIZATION", "")
+
     policies = {
-        "AmazonBedrockAgentCoreSDKRuntime-us-east-1-0ef33297d1": ("OrchestratorPolicy", get_orchestrator_policy()),
-        "AmazonBedrockAgentCoreSDKRuntime-us-east-1-40a144ae86": ("DataAgentPolicy", get_data_agent_policy()),
-        "AmazonBedrockAgentCoreSDKRuntime-us-east-1-4e8c0eb730": ("MatchingAgentPolicy", get_matching_agent_policy()),
-        "AmazonBedrockAgentCoreSDKRuntime-us-east-1-79c7357013": ("CategorizationAgentPolicy", get_categorization_agent_policy())
+        f"AmazonBedrockAgentCoreSDKRuntime-us-east-1-{role_suffix_orchestrator}": ("OrchestratorPolicy", get_orchestrator_policy()),
+        f"AmazonBedrockAgentCoreSDKRuntime-us-east-1-{role_suffix_data}": ("DataAgentPolicy", get_data_agent_policy()),
+        f"AmazonBedrockAgentCoreSDKRuntime-us-east-1-{role_suffix_matching}": ("MatchingAgentPolicy", get_matching_agent_policy()),
+        f"AmazonBedrockAgentCoreSDKRuntime-us-east-1-{role_suffix_categorization}": ("CategorizationAgentPolicy", get_categorization_agent_policy())
     }
     
     success_count = 0

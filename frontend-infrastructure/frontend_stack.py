@@ -3,7 +3,6 @@ from aws_cdk import (
     aws_s3 as s3,
     aws_cloudfront as cloudfront,
     aws_cloudfront_origins as origins,
-    aws_s3_deployment as s3deploy,
     RemovalPolicy,
     CfnOutput
 )
@@ -57,16 +56,10 @@ class FrontendStack(Stack):
             ]
         )
 
-        # Deploy frontend build to S3
-        s3deploy.BucketDeployment(
-            self, "DeployFrontend",
-            sources=[s3deploy.Source.asset("../frontend/build")],
-            destination_bucket=frontend_bucket,
-            distribution=distribution,
-            distribution_paths=["/*"]
-        )
+        # NOTE: Frontend files deployed via 'aws s3 sync' post-deploy
+        # (CDK BucketDeployment fails due to KMS on the CDK assets bucket)
 
-        # Output CloudFront URL
+        # Outputs
         CfnOutput(
             self, "CloudFrontURL",
             value=f"https://{distribution.distribution_domain_name}",
@@ -77,4 +70,10 @@ class FrontendStack(Stack):
             self, "BucketName",
             value=frontend_bucket.bucket_name,
             description="Frontend S3 Bucket Name"
+        )
+
+        CfnOutput(
+            self, "DistributionId",
+            value=distribution.distribution_id,
+            description="CloudFront Distribution ID"
         )

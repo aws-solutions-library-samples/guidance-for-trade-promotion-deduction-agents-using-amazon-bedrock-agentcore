@@ -5,10 +5,10 @@ from strands import Agent, tool
 from strands.models import BedrockModel
 from model_utils import get_model_id
 
-# Agent runtime ARNs
-DATA_AGENT_ARN = "arn:aws:bedrock-agentcore:us-east-1:782267171941:runtime/data_agent_agentcore-bB8xO4DNeY/runtime-endpoint/DEFAULT"
-MATCHING_AGENT_ARN = "arn:aws:bedrock-agentcore:us-east-1:782267171941:runtime/matching_agent_agentcore-IuKzw595Yl/runtime-endpoint/DEFAULT"
-CATEGORIZATION_AGENT_ARN = "arn:aws:bedrock-agentcore:us-east-1:782267171941:runtime/categorization_agent-qf1EhMCYgR/runtime-endpoint/DEFAULT"
+# Agent runtime ARNs (set via environment or deploy script)
+DATA_AGENT_ARN = os.environ.get("DATA_AGENT_ARN", "")
+MATCHING_AGENT_ARN = os.environ.get("MATCHING_AGENT_ARN", "")
+CATEGORIZATION_AGENT_ARN = os.environ.get("CATEGORIZATION_AGENT_ARN", "")
 
 bedrock_client = boto3.client('bedrock-agentcore', region_name='us-east-1')
 

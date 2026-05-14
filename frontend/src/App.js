@@ -6,8 +6,8 @@ import { getLatestDeduction } from './services/dynamodb';
 import AgentWorkflowVisualization from './components/AgentWorkflowVisualization';
 
 const userPool = new CognitoUserPool({
-  UserPoolId: 'us-east-1_91mGa0Heo',
-  ClientId: '5kuhhmaa8q16t5g6as4lda0qjk'
+  UserPoolId: process.env.REACT_APP_USER_POOL_ID || '',
+  ClientId: process.env.REACT_APP_USER_POOL_CLIENT_ID || ''
 });
 
 function App() {
@@ -15,25 +15,26 @@ function App() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [selectedScenario, setSelectedScenario] = useState('anyretailer');
+  const bucketName = process.env.REACT_APP_S3_BUCKET || `trade-promotion-deductions-${process.env.REACT_APP_AWS_ACCOUNT_ID || 'ACCOUNT_ID'}-${process.env.REACT_APP_AWS_REGION || 'us-east-1'}`;
   const scenarios = {
     anyretailer: {
       name: 'AnyRetailer Inc (Original)',
-      path: 's3://trade-promotion-deductions-782267171941-us-east-1/deduction_document_packages/anyretailer_inc/',
+      path: `s3://${bucketName}/deduction_document_packages/anyretailer_inc/`,
       description: 'Original test case with moderate variance'
     },
     scenario1: {
       name: 'Scenario 1: Perfect Match',
-      path: 's3://trade-promotion-deductions-782267171941-us-east-1/deduction_document_packages/scenario1_perfect_match/',
+      path: `s3://${bucketName}/deduction_document_packages/scenario1_perfect_match/`,
       description: 'Auto-approval path'
     },
     scenario2: {
       name: 'Scenario 2: High Variance',
-      path: 's3://trade-promotion-deductions-782267171941-us-east-1/deduction_document_packages/scenario2_high_variance/',
+      path: `s3://${bucketName}/deduction_document_packages/scenario2_high_variance/`,
       description: 'Manual Review required'
     },
     scenario3: {
       name: 'Scenario 3: Missing Agreement',
-      path: 's3://trade-promotion-deductions-782267171941-us-east-1/deduction_document_packages/scenario3_missing_agreement/',
+      path: `s3://${bucketName}/deduction_document_packages/scenario3_missing_agreement/`,
       description: 'Rejection path'
     }
   };

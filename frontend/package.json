@@ -4,10 +4,10 @@
   "private": true,
   "dependencies": {
     "@aws-sdk/client-bedrock-agentcore": "^3.911.0",
-    "@aws-sdk/client-cognito-identity": "^3.911.0",
-    "@aws-sdk/credential-provider-cognito-identity": "^3.911.0",
     "@aws-sdk/client-cloudwatch-logs": "^3.911.0",
+    "@aws-sdk/client-cognito-identity": "^3.911.0",
     "@aws-sdk/client-dynamodb": "^3.913.0",
+    "@aws-sdk/credential-provider-cognito-identity": "^3.911.0",
     "@aws-sdk/credential-providers": "^3.911.0",
     "@aws-sdk/util-dynamodb": "^3.913.0",
     "amazon-cognito-identity-js": "^6.3.15",
@@ -15,10 +15,11 @@
     "react-dom": "^18.2.0"
   },
   "scripts": {
-    "start": "react-scripts start",
-    "build": "react-scripts build"
+    "start": "react-app-rewired start",
+    "build": "react-app-rewired build"
   },
   "devDependencies": {
+    "react-app-rewired": "^2.2.1",
     "react-scripts": "5.0.1"
   },
   "browserslist": {

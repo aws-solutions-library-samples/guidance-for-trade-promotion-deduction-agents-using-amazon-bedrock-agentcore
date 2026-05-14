@@ -26,14 +26,15 @@ For detailed information, see [THREE_WAY_MATCHING.md](THREE_WAY_MATCHING.md).
     - [Cost](#cost)
 2. [Prerequisites](#prerequisites)
     - [Operating System](#operating-system)
-3. [Deployment Steps](#deployment-steps)
-4. [Deployment Validation](#deployment-validation)
-5. [Running the Guidance](#running-the-guidance)
-6. [Next Steps](#next-steps)
-7. [Cleanup](#cleanup)
-8. [Notices](#notices)
-9. [FAQ, known issues, additional considerations, and limitations](#faq-known-issues-additional-considerations-and-limitations)
-10. [Authors](#authors)
+3. [Automated Deployment](#automated-deployment)
+4. [Manual Deployment](#manual-deployment)
+5. [Deployment Validation](#deployment-validation)
+6. [Running the Guidance](#running-the-guidance)
+7. [Next Steps](#next-steps)
+8. [Cleanup](#cleanup)
+9. [Notices](#notices)
+10. [FAQ, known issues, additional considerations, and limitations](#faq-known-issues-additional-considerations-and-limitations)
+11. [Authors](#authors)
 
 ## Overview
 
@@ -138,7 +139,40 @@ This Guidance is currently supported in the following AWS Regions where Amazon B
 - US East (N. Virginia) - us-east-1 (recommended)
 - US West (Oregon) - us-west-2
 
-## Deployment Steps
+## Automated Deployment
+
+For automated deployment, a one-click deploy script (`deploy.sh`) is available. This script automates all deployment steps including dependency installation, infrastructure creation, agent deployment, frontend build, and validation.
+
+**Usage:**
+
+```bash
+# Clone the repository
+git clone https://github.com/aws-solutions-library-samples/guidance-for-trade-promotion-deduction-agents-using-amazon-bedrock-agentcore.git
+cd guidance-for-trade-promotion-deduction-agents-using-amazon-bedrock-agentcore
+
+# Make the script executable and run it
+chmod +x deploy.sh
+./deploy.sh
+```
+
+**What the script does:**
+- Installs all required dependencies (Python, Node.js, AWS CDK, AgentCore CLI)
+- Bootstraps CDK if needed
+- Deploys backend infrastructure (S3 bucket, DynamoDB tables)
+- Populates DynamoDB tables with reference data
+- Deploys all 4 agents to Bedrock AgentCore
+- Builds and deploys the React frontend via CloudFront
+- Configures Cognito Identity Pool for authentication
+- Validates the deployment was successful
+
+**Environment:**
+- Designed for AWS CodeBuild environments running Amazon Linux 2023
+- Can also be run on Amazon Linux 2023 EC2 instances or local Linux/macOS environments
+- Requires AWS CLI configured with appropriate credentials
+
+**Note:** For a detailed understanding of each deployment step, see the [Manual Deployment](#manual-deployment) section below.
+
+## Manual Deployment
 
 1. **Clone the repository**
    ```bash

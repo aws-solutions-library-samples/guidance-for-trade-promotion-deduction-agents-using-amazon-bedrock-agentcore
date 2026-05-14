@@ -1,13 +1,14 @@
 import json
 import boto3
+import os
 import time
 from datetime import datetime, timedelta
 
 logs_client = boto3.client('logs')
 agentcore_client = boto3.client('bedrock-agentcore')
 
-LOG_GROUP = '/aws/bedrock-agentcore/runtimes/orchestrator_agentcore-Cxk3Kn5sS3-DEFAULT'
-AGENT_ARN = 'arn:aws:bedrock-agentcore:us-east-1:782267171941:runtime/orchestrator_agentcore-Cxk3Kn5sS3'
+LOG_GROUP = os.environ.get('AGENTCORE_LOG_GROUP', '')
+AGENT_ARN = os.environ.get('AGENTCORE_ORCHESTRATOR_ARN', '')
 
 def lambda_handler(event, context):
     body = json.loads(event['body'])

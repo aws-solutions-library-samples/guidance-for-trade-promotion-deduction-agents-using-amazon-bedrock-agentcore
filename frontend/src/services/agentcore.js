@@ -2,10 +2,10 @@ import { BedrockAgentCoreClient, InvokeAgentRuntimeCommand } from "@aws-sdk/clie
 import { fromCognitoIdentityPool } from "@aws-sdk/credential-providers";
 import { pollCloudWatchLogs } from './cloudwatch';
 
-const REGION = 'us-east-1';
-const AGENT_ARN = 'arn:aws:bedrock-agentcore:us-east-1:782267171941:runtime/orchestrator_agentcore-I0g6Ge8xM5';
-const USER_POOL_ID = 'us-east-1_91mGa0Heo';
-const IDENTITY_POOL_ID = 'us-east-1:71d94ec2-ef57-4206-81de-eabcf54a92f5';
+const REGION = process.env.REACT_APP_AWS_REGION || 'us-east-1';
+const AGENT_ARN = process.env.REACT_APP_AGENT_ARN || '';
+const USER_POOL_ID = process.env.REACT_APP_USER_POOL_ID || '';
+const IDENTITY_POOL_ID = process.env.REACT_APP_IDENTITY_POOL_ID || '';
 
 export const invokeAgent = async (s3Uri, cognitoUser, onProgress, onLogEntry) => {
   console.log('invokeAgent called with s3Uri:', s3Uri);

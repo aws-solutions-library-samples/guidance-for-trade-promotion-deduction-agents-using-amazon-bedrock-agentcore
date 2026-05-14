@@ -17,7 +17,7 @@ try:
         agentId=orchestrator_id,
         sessionId=session_id,
         inputText=json.dumps({
-            "s3_document_package_uri": "s3://trade-promotion-documents-782267171941/sample-deduction-package/"
+            "s3_document_package_uri": "s3://trade-promotion-documents-ACCOUNT_ID/sample-deduction-package/"
         })
     )
     

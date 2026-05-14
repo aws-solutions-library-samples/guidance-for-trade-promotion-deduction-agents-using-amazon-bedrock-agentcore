@@ -2,10 +2,10 @@ import { DynamoDBClient, ScanCommand } from "@aws-sdk/client-dynamodb";
 import { unmarshall } from "@aws-sdk/util-dynamodb";
 import { fromCognitoIdentityPool } from "@aws-sdk/credential-providers";
 
-const REGION = 'us-east-1';
+const REGION = process.env.REACT_APP_AWS_REGION || 'us-east-1';
 const TABLE_NAME = 'trade-promotion-deductions';
-const USER_POOL_ID = 'us-east-1_91mGa0Heo';
-const IDENTITY_POOL_ID = 'us-east-1:71d94ec2-ef57-4206-81de-eabcf54a92f5';
+const USER_POOL_ID = process.env.REACT_APP_USER_POOL_ID || '';
+const IDENTITY_POOL_ID = process.env.REACT_APP_IDENTITY_POOL_ID || '';
 
 export const getLatestDeduction = async (cognitoUser, workflowSessionId = null) => {
   return new Promise((resolve, reject) => {

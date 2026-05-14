@@ -1,10 +1,10 @@
 import { CloudWatchLogsClient, FilterLogEventsCommand } from "@aws-sdk/client-cloudwatch-logs";
 import { fromCognitoIdentityPool } from "@aws-sdk/credential-providers";
 
-const REGION = 'us-east-1';
-const LOG_GROUP = '/aws/bedrock-agentcore/runtimes/orchestrator_agentcore-I0g6Ge8xM5-DEFAULT';
-const USER_POOL_ID = 'us-east-1_91mGa0Heo';
-const IDENTITY_POOL_ID = 'us-east-1:71d94ec2-ef57-4206-81de-eabcf54a92f5';
+const REGION = process.env.REACT_APP_AWS_REGION || 'us-east-1';
+const LOG_GROUP = process.env.REACT_APP_LOG_GROUP || '';
+const USER_POOL_ID = process.env.REACT_APP_USER_POOL_ID || '';
+const IDENTITY_POOL_ID = process.env.REACT_APP_IDENTITY_POOL_ID || '';
 
 export const pollLogs = async (cognitoUser, onLog, durationSeconds = 120) => {
   return new Promise((resolve, reject) => {

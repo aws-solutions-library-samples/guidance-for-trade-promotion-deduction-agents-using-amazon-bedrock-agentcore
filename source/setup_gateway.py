@@ -2,14 +2,18 @@
 """
 Setup AgentCore Gateway for trade promotion agents using AWS API
 """
+import os
 import boto3
 import json
 
-client = boto3.client('bedrock-agentcore', region_name='us-east-1')
+REGION = os.environ.get('AWS_REGION', 'us-east-1')
+ACCOUNT_ID = boto3.client('sts').get_caller_identity()['Account']
+
+client = boto3.client('bedrock-agentcore', region_name=REGION)
 
 # Define Lambda tools configuration
 lambda_config = {
-    "arn": "arn:aws:lambda:us-east-1:782267171941:function:trade-promotion-data-agent",
+    "arn": f"arn:aws:lambda:{REGION}:{ACCOUNT_ID}:function:trade-promotion-data-agent",
     "tools": [
         {
             "name": "data_agent",
@@ -30,7 +34,7 @@ try:
     response = client.create_gateway(
         gatewayName='trade-promotion-agents',
         targetSource=json.dumps(lambda_config),
-        executionRoleArn='arn:aws:iam::782267171941:role/trade-promotion-lambda-role',
+        executionRoleArn=f'arn:aws:iam::{ACCOUNT_ID}:role/trade-promotion-lambda-role',
         targetType='lambda'
     )
     print(f"Gateway created: {response}")

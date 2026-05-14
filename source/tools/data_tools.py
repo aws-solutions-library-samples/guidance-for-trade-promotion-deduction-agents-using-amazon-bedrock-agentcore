@@ -149,8 +149,8 @@ def document_processor(s3_uri: str) -> str:
                         document_id = extracted_data.get("ad_copy_id", "")
                     elif type_name == "deduction_summary":
                         document_id = extracted_data.get("deduction_summary_id", "")
-                except Exception:
-                    pass
+                except (KeyError, TypeError, ValueError):
+                    document_id = ""
                 
                 documents.append({
                     "type": doc_type,
