@@ -1,0 +1,95 @@
+{
+  "document_type_detection": {
+    "deal_sheet": {
+      "required_fields": ["retailer_name", "manufacturer", "product_sku"],
+      "keywords": ["deal sheet", "promotion details", "parties", "trade promotion"],
+      "confidence_threshold": 0.6
+    },
+    "scan_back": {
+      "required_fields": ["units_sold", "promotion_period"],
+      "keywords": ["scan-back", "scan back", "sales performance", "weekly breakdown", "proof of performance"],
+      "confidence_threshold": 0.6
+    },
+    "billback": {
+      "required_fields": ["deduction_amount"],
+      "keywords": ["billback", "bill back", "invoice", "deduction"],
+      "confidence_threshold": 0.6
+    }
+  },
+  "validation_rules": {
+    "business_rules": {
+      "max_free_units_ratio": 1,
+      "min_deduction_amount": 0.01,
+      "upc_length": 12
+    },
+    "document_references": [
+      "deal_sheet_id",
+      "scan_data_report_id",
+      "invoice_number"
+    ],
+    "optional_fields": [
+      "promotion_period",
+      "unit_cost",
+      "promotion_name"
+    ],
+    "required_fields": [
+      "retailer_name",
+      "manufacturer_name",
+      "product_sku",
+      "total_deduction_amount"
+    ]
+  },
+"three_way_matching": {
+  "auto_match_thresholds": {
+    "agreement_confidence": 85,
+    "sales_confidence": 70,
+    "deduction_accuracy": 95,
+    "overall_confidence": 80
+  },
+  "key_identifiers": {
+    "primary": ["promotion_id", "deal_sheet_id"],
+    "secondary": ["product_sku", "retailer_name", "manufacturer_name"],
+    "validation": ["promotion_dates", "deduction_amount", "units_sold"]
+  },
+  "tolerance_levels": {
+    "deduction_variance": 5.0,
+    "volume_variance": 20.0,
+    "date_overlap_days": 7
+  },
+  "matching_weights": {
+    "agreement_match": 0.5,
+    "sales_match": 0.3,
+    "deduction_validation": 0.2
+  },
+  "auto_match_criteria": {
+    "required_matches": ["agreement_found", "campaign_verified"],
+    "minimum_confidence": 80,
+    "maximum_variance": 15.0
+  }
+},
+"storage_config": {
+  "table_name": "trade-promotion-deductions",
+  "id_prefix": "TPD",
+  "gsi_fields": [
+    "retailer_name_gsi",
+    "manufacturer_gsi",
+    "promotion_period_gsi"
+  ]
+},
+"amount_verification_rules": {
+  "retailer_limits": {
+    "anyretailer": {
+      "variance_threshold": 50.0,
+      "amount_limit": 25000.00
+    },
+    "megamart retail": {
+      "variance_threshold": 5.0,
+      "amount_limit": 50000.00
+    },
+    "default": {
+      "variance_threshold": 10.0,
+      "amount_limit": 50000.00
+    }
+  }
+}
+}

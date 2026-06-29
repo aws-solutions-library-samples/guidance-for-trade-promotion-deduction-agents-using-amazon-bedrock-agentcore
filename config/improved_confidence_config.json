@@ -1,0 +1,73 @@
+{
+  "categorization_confidence_config": {
+    "weights": {
+      "algorithm": 0.35,
+      "data_quality": 0.30,
+      "document_completeness": 0.25,
+      "historical_pattern": 0.10
+    },
+    "thresholds": {
+      "auto_approve": 85,
+      "accept_with_review": 70,
+      "manual_review": 55
+    },
+    "required_fields": [
+      "retailer_name",
+      "manufacturer_name",
+      "total_deduction_amount",
+      "promotion_type"
+    ],
+    "expected_documents": {
+      "Promotional Allowances": [
+        "Deal Sheet",
+        "Scan Back Data Report",
+        "Billback Invoice"
+      ],
+      "Volume Discounts": [
+        "Purchase Order",
+        "Scan Back Data Report"
+      ],
+      "Advertising Allowances": [
+        "Ad Copy Proof",
+        "Deal Sheet"
+      ]
+    }
+  },
+  "classification_rules": {
+    "promotion_type_rules": {
+      "promotional_allowances": [
+        "buy.*get.*free",
+        "percentage.*off",
+        "discount",
+        "buy.*get.*off",
+        "new product introduction",
+        "product launch"
+      ],
+      "volume_discounts": [
+        "volume",
+        "quantity",
+        "bulk"
+      ],
+      "advertising_allowances": [
+        "advertising",
+        "marketing",
+        "ad copy",
+        "promotional materials"
+      ]
+    },
+    "document_type_rules": {
+      "promotional_allowances": [
+        "scan back",
+        "billback",
+        "deal sheet",
+        "ad copy proof"
+      ]
+    },
+    "amount_thresholds": {
+      "promotional_allowances": {
+        "min": 1000,
+        "max": 50000
+      }
+    }
+  }
+}
