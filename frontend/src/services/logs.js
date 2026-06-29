@@ -17,7 +17,6 @@ export const pollLogs = async (cognitoUser, onLog, durationSeconds = 120) => {
       const client = new CloudWatchLogsClient({
         region: REGION,
         credentials: fromCognitoIdentityPool({
-          clientConfig: { region: REGION },
           identityPoolId: IDENTITY_POOL_ID,
           logins: { [loginProvider]: idToken }
         }),

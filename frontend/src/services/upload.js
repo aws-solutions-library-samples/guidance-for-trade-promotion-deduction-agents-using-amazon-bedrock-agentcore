@@ -17,7 +17,6 @@ export const uploadFiles = async (files, cognitoUser) => {
       const client = new S3Client({
         region: REGION,
         credentials: fromCognitoIdentityPool({
-          clientConfig: { region: REGION },
           identityPoolId: IDENTITY_POOL_ID,
           logins: { [loginProvider]: idToken }
         }),
