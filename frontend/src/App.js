@@ -608,9 +608,6 @@ function App() {
             style={{width: '100%', padding: '10px', marginBottom: '10px', boxSizing: 'border-box'}} 
           />
           <button onClick={signIn} style={{width: '100%', padding: '10px'}}>Sign In</button>
-          <p style={{marginTop: '20px', fontSize: '12px', color: '#666'}}>
-            Test credentials: test@example.com / TestPass123!
-          </p>
         </div>
       </div>
     );

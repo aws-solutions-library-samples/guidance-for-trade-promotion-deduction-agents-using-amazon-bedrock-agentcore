@@ -408,6 +408,24 @@ agentcore invoke '{
    aws iam delete-role --role-name Cognito_TradePromotionAuth_Role
    ```
 
+## Security Considerations
+
+This sample code is intended for demonstration and educational purposes. When adapting for production use, consider the following:
+
+- **File upload validation:** The frontend file upload service (`frontend/src/services/upload.js`) does not enforce file type, file size, or content validation before uploading to S3. In production, implement server-side validation to restrict accepted file types (e.g., PDF, CSV, XLSX only), enforce maximum file size limits, and scan uploaded content for malware to prevent cost amplification and abuse.
+
+- **Input sanitization:** The AgentCore agents process user-provided S3 URIs. In production, add additional input validation and rate limiting at the API layer to prevent unauthorized resource access or denial-of-service via excessive invocations.
+
+- **Authentication:** This sample requires Cognito User Pool authentication. For production, consider adding MFA, IP-based access controls, and session timeout policies appropriate to your security requirements.
+
+- **IAM least privilege:** The deployment scripts create IAM policies scoped to specific resources. Review and further restrict these policies based on your organization's security standards before deploying to production.
+
+- **Test user creation:** After deployment, create test users via the AWS CLI:
+  ```bash
+  aws cognito-idp admin-create-user --user-pool-id <USER_POOL_ID> --username <EMAIL> --region us-east-1
+  aws cognito-idp admin-set-user-password --user-pool-id <USER_POOL_ID> --username <EMAIL> --password <YOUR_PASSWORD> --permanent --region us-east-1
+  ```
+
 ## FAQ, known issues, additional considerations, and limitations
 
 ### Known Issues
