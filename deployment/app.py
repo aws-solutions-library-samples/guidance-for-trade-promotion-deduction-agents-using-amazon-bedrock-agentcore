@@ -7,6 +7,7 @@ from deployment.deployment_stack import DeploymentStack
 
 app = cdk.App()
 DeploymentStack(app, "TradePromotionDeductionStack",
+    description="(SO9697) Guidance for Trade Promotion Deduction Agents using Amazon Bedrock AgentCore",
     # If you don't specify 'env', this stack will be environment-agnostic.
     # Account/Region-dependent features and context lookups will not work,
     # but a single synthesized template can be deployed anywhere.
